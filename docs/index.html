@@ -1332,7 +1332,7 @@ function exam(){
 
 /* ---------- router ---------- */
 let lastMode=null;
-function route(){
+function route(){if(SHEET&&!sess){gate();return}
  let h=location.hash.slice(1)||'home';if(h==='instructor'){ed=null;curWorld=null;dashboard();return}
  if(h==='exam'){ed=null;curWorld=null;exam();window.scrollTo(0,0);return}h=h.replace(/^practice-/,'test-');const mm=h.match(/^(learn|map|test)-([a-z]+)$/);
  if(ed&&!(mm&&mm[1]==='map'&&mm[2]===ed.w.id))ed=null;
