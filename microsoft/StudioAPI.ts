@@ -90,6 +90,24 @@ function main(workbook: ExcelScript.Workbook, request: string): string {
     if (j >= 0) setCells(saves, j, { "Data": d, "Updated": when }); else addRow(saves, [id, email, key, d, when]);
     return out({ ok: true });
   }
+  if (a === "push") {
+    // One request carries everything since the last one: map saves, progress summary and activity.
+    const saves = tbl("Saves");
+    const upsert = (key: string, d: string) => {
+      if (!/^[\w-]{1,40}$/.test(key) || d.length > 32000) return false;
+      const id = email + "|" + key, j = findRow(saves, "Id", id);
+      if (j >= 0) setCells(saves, j, { "Data": d, "Updated": when }); else addRow(saves, [id, email, key, d, when]);
+      return true;
+    };
+    const list = (Array.isArray(r.saves) ? r.saves.slice(0, 40) : []) as { key?: string, data?: string }[];
+    let saved = 0;
+    list.forEach(x => { if (upsert(String(x.key || ""), String(x.data || ""))) saved++; });
+    if (r.act) upsert("__act", String(r.act));
+    if (r.mins !== undefined) setCells(students, i, { "Last active": when, "Visits": Number(r.visits || me["Visits"] || 0), "Minutes": Number(r.mins || 0), "Maps": String(r.maps || ""), "Quizzes": String(r.quizzes || ""), "Submitted": String(r.submitted || "") });
+    const ev = (Array.isArray(r.events) ? r.events.slice(0, 50) : []) as { metaphor?: string, e?: string }[];
+    ev.forEach(e => log(name, String(e.metaphor || ""), String(e.e || "")));
+    return out({ ok: true, saved });
+  }
   if (a === "sync") {
     setCells(students, i, { "Last active": when, "Visits": Number(r.visits || me["Visits"] || 0), "Minutes": Number(r.mins || 0), "Maps": String(r.maps || ""), "Quizzes": String(r.quizzes || ""), "Submitted": String(r.submitted || "") });
     const ev = (Array.isArray(r.events) ? r.events.slice(0, 50) : []) as { metaphor?: string, e?: string }[];

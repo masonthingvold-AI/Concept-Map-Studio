@@ -641,9 +641,26 @@ async function api(action,data){data=Object.assign({},data||{});data.when=new Da
  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),45000);
  try{const r=await fetch(SHEET,{method:'POST',redirect:'follow',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...(data||{}),email:(data&&data.email)||(sess&&sess.email),token:sess&&sess.token}),signal:ctl.signal});clearTimeout(t);let j=await r.json();if(j&&j.needSignIn){LS.set('sess',null);sess=null}if(action==='load')j=normLoad(j);return j}
  catch(e){clearTimeout(t);return{ok:false,offline:true,error:'Could not reach the class sheet. Check your connection and try again.'}}}
-const sheetQ={};let sheetT=null;
-function sheetSave(k,v){sheetQ[k]=v;clearTimeout(sheetT);sheetT=setTimeout(flushSaves,1500)}
-async function flushSaves(){const ks=Object.keys(sheetQ);for(const k of ks){const v=sheetQ[k];delete sheetQ[k];const data=JSON.stringify(v);if(MS&&data.length>32000){toast('This map is too big to save to the class workbook. It is still saved on this device.');continue}await api('save',{key:k,data})}}
+const sheetQ={};let flushT=null,inFlight=null,again=false,actDirty=false;
+// The class workbook can only take so many requests a day, so everything is bundled:
+// at most one request every 2 minutes while someone is working, plus one when they leave the page.
+const FLUSH_MS=120000;
+function schedule(){if(!flushT)flushT=setTimeout(()=>{flushT=null;flushAll()},FLUSH_MS)}
+function sheetSave(k,v){sheetQ[k]=v;schedule()}
+function actSummary(){const slim={first:act.first,visits:act.visits,mins:act.mins,last:act.last,worlds:act.worlds,submitted:Object.fromEntries(Object.entries(act.submitted||{}).map(([k,v])=>[k,{t:v.t,score:v.score}]))};
+ return{act:JSON.stringify(slim),name:myName,visits:act.visits||0,mins:act.mins||0,maps:WORLDS.filter(w=>(act.worlds[w.id]||{}).nodes>1).map(w=>w.name+' '+act.worlds[w.id].strength+'%').join(', '),quizzes:WORLDS.filter(w=>(act.worlds[w.id]||{}).of).map(w=>w.name+' '+act.worlds[w.id].best+'/'+act.worlds[w.id].of).join(', '),submitted:WORLDS.filter(w=>(act.submitted||{})[w.id]).map(w=>w.name+' '+new Date(act.submitted[w.id].t).toLocaleDateString()).join(', ')}}
+async function flushAll(){
+ if(!sess)return;if(inFlight){again=true;return inFlight}
+ clearTimeout(flushT);flushT=null;
+ const ks=Object.keys(sheetQ),saves=[],sent={};
+ for(const k of ks){const v=sheetQ[k];delete sheetQ[k];const data=JSON.stringify(v);if(MS&&data.length>32000){toast('This map is too big to save to the class workbook. It is still saved on this device.');continue}saves.push({key:k,data});sent[k]=v}
+ const ev=pendingEv.splice(0);
+ if(!saves.length&&!ev.length&&!actDirty)return;
+ const body={saves,events:ev.map(e=>({...e,metaphor:e.w&&WD[e.w]?WD[e.w].name:''}))};if(act){Object.assign(body,actSummary());actDirty=false}
+ inFlight=(async()=>{const r=await api('push',body);
+  if(!r||!r.ok){for(const k in sent)if(!(k in sheetQ))sheetQ[k]=sent[k];pendingEv.unshift(...ev);actDirty=true;if(sess)schedule()}})();
+ try{await inFlight}finally{inFlight=null;if(again){again=false;flushAll()}}}
+const flushSaves=flushAll;
 function clearLocal(){const keep=['7i:sess','7i:wasHere','7i:owner'];Object.keys(localStorage).filter(k=>k.startsWith('7i:')&&!keep.includes(k)).forEach(k=>localStorage.removeItem(k));Object.keys(cache).forEach(k=>delete cache[k]);act=null}
 async function initSheet(){
  if(!sess)return false;if(LS.get('owner')!==sess.email){clearLocal();LS.set('owner',sess.email)}const res=await api('load');if(!res||!res.ok)return false;
@@ -653,7 +670,7 @@ async function initSheet(){
  config={ref:(res.settings||{}).ref||'after',due:res.due||{}};feedback=res.feedback||{};
  try{act=(res.saves||{}).__act?JSON.parse(res.saves.__act):null}catch(e){act=null}
  if(!act||typeof act!=='object')act={first:Date.now(),visits:0,mins:0,worlds:{},log:[],maps:{}};
- act.worlds=act.worlds||{};act.log=act.log||[];act.maps={};act.visits=(act.visits||0)+1;act.last=Date.now();
+ act.worlds=act.worlds||{};act.log=act.log||[];act.maps={};act.visits=(act.visits||0)+1;act.last=Date.now();actDirty=true;
  $('#sync').classList.add('on');$('#sync').title='Signed in as '+(myName||sess.email)+'. Your work saves to the class sheet.';
  return true}
 async function initCloud(){
@@ -690,13 +707,13 @@ async function loadAct(){
  act.visits=(act.visits||0)+1;act.last=Date.now();act.log.unshift({t:Date.now(),e:'Signed in'});act.log=act.log.slice(0,40);pushAct(true);
 }
 function W(id){return act.worlds[id]=act.worlds[id]||{learn:0,map:0,test:0,seen:[],mins:0,strength:0,nodes:0,links:0,reviews:0,issues:null,quizzes:0,best:0,of:0,exports:0}}
-function pushAct(now){if(SHEET){if(!act||!sess)return;clearTimeout(actT);const go=()=>{const slim={first:act.first,visits:act.visits,mins:act.mins,last:act.last,worlds:act.worlds,submitted:Object.fromEntries(Object.entries(act.submitted||{}).map(([k,v])=>[k,{t:v.t,score:v.score}]))};const ev=pendingEv.splice(0);const sm={name:myName,visits:act.visits||0,mins:act.mins||0,maps:WORLDS.filter(w=>(act.worlds[w.id]||{}).nodes>1).map(w=>w.name+' '+act.worlds[w.id].strength+'%').join(', '),quizzes:WORLDS.filter(w=>(act.worlds[w.id]||{}).of).map(w=>w.name+' '+act.worlds[w.id].best+'/'+act.worlds[w.id].of).join(', '),submitted:WORLDS.filter(w=>(act.submitted||{})[w.id]).map(w=>w.name+' '+new Date(act.submitted[w.id].t).toLocaleDateString()).join(', ')};api('sync',{act:slim,events:ev.map(e=>({...e,metaphor:e.w&&WD[e.w]?WD[e.w].name:''})),...sm});sheetSave('__act',slim)};now?go():actT=setTimeout(go,4000);return}
+function pushAct(now){if(SHEET){if(!act||!sess)return;actDirty=true;if(now)flushAll();return}
  if(!act||!db)return;clearTimeout(actT);const go=()=>db.doc('activity/'+uid).set(JSON.parse(JSON.stringify(act))).catch(()=>{});now?go():actT=setTimeout(go,2500)}
-function track(wid,what,fn){if(!act)return;const x=wid?W(wid):null;if(fn&&x)fn(x);act.last=Date.now();if(what){pendingEv.push({w:wid||'',e:what});act.log.unshift({t:Date.now(),w:wid||'',e:what});act.log=act.log.slice(0,40)}pushAct()}
+function track(wid,what,fn){if(!act)return;const x=wid?W(wid):null;if(fn&&x)fn(x);act.last=Date.now();if(what){pendingEv.push({w:wid||'',e:what});if(SHEET)schedule();act.log.unshift({t:Date.now(),w:wid||'',e:what});act.log=act.log.slice(0,40)}pushAct()}
 function trackMap(w,m){if(!act)return;const c=check(m,w);const x=W(w.id);x.strength=c.score;x.nodes=m.nodes.length;x.links=m.links.length;if(!SHEET)act.maps[w.id]={focus:m.focus||'',nodes:m.nodes,links:m.links};
  const now=Date.now();track(w.id,now-lastMapLog>300000?'Worked on map':null);if(now-lastMapLog>300000)lastMapLog=now}
-setInterval(()=>{if(act&&document.visibilityState==='visible'){act.mins=(act.mins||0)+1;if(curWorld)W(curWorld).mins++;act.last=Date.now();pushAct()}},60000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pushAct(true)});
+setInterval(()=>{if(act&&document.visibilityState==='visible'){act.mins=(act.mins||0)+1;if(curWorld)W(curWorld).mins++;act.last=Date.now();if(SHEET)actDirty=true;else pushAct()}},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')return;if(SHEET){if(Object.keys(sheetQ).length||pendingEv.length||flushT)flushAll();return}pushAct(true)});
 
 function gate(){
  wpick.classList.add('hide');tabs.classList.add('hide');
@@ -941,7 +958,7 @@ function hub(){
  </details></div></section>`}
  <div class="foot">Built by Mason Thingvold for MGMT 400 Organization Theory at the University of North Dakota.</div>`;
  view.querySelectorAll('input[name=ref]').forEach(r=>r.onchange=()=>saveConfig({...config,ref:r.value}));
- const so=$('#signout');if(so)so.onclick=async e=>{e.preventDefault();await flushSaves();pushAct(true);clearLocal();LS.set('owner',null);LS.set('sess',null);sess=null;isInstructor=false;location.hash='';gate()};
+ const so=$('#signout');if(so)so.onclick=async e=>{e.preventDefault();so.textContent='Saving...';if(act)actDirty=true;await flushAll();clearLocal();LS.set('owner',null);LS.set('sess',null);sess=null;isInstructor=false;location.hash='';gate()};
  const sd=$('#saveDue');if(sd)sd.onclick=()=>{const due={};view.querySelectorAll('[data-due]').forEach(i=>{if(i.value)due[i.dataset.due]=i.value});saveConfig({...config,due})};
 }
 
