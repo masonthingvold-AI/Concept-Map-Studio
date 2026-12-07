@@ -644,8 +644,9 @@ async function api(action,data){data=Object.assign({},data||{});data.when=new Da
 const sheetQ={};let sheetT=null;
 function sheetSave(k,v){sheetQ[k]=v;clearTimeout(sheetT);sheetT=setTimeout(flushSaves,1500)}
 async function flushSaves(){const ks=Object.keys(sheetQ);for(const k of ks){const v=sheetQ[k];delete sheetQ[k];const data=JSON.stringify(v);if(MS&&data.length>32000){toast('This map is too big to save to the class workbook. It is still saved on this device.');continue}await api('save',{key:k,data})}}
+function clearLocal(){const keep=['7i:sess','7i:wasHere','7i:owner'];Object.keys(localStorage).filter(k=>k.startsWith('7i:')&&!keep.includes(k)).forEach(k=>localStorage.removeItem(k));Object.keys(cache).forEach(k=>delete cache[k]);act=null}
 async function initSheet(){
- if(!sess)return false;const res=await api('load');if(!res||!res.ok)return false;
+ if(!sess)return false;if(LS.get('owner')!==sess.email){clearLocal();LS.set('owner',sess.email)}const res=await api('load');if(!res||!res.ok)return false;
  myName=res.name||sess.name||'';isInstructor=res.role==='staff';
  for(const k of KEYS()){const raw=(res.saves||{})[k];let r=null;try{r=raw?JSON.parse(raw):null}catch(e){}const loc=get(k);
   if(r&&(!loc||(r.t||0)>(loc.t||0))){cache[k]=r;LS.set(k,r)}else if(loc&&(!r||(loc.t||0)>(r.t||0)))sheetSave(k,loc)}
@@ -940,7 +941,7 @@ function hub(){
  </details></div></section>`}
  <div class="foot">Built by Mason Thingvold for MGMT 400 Organization Theory at the University of North Dakota.</div>`;
  view.querySelectorAll('input[name=ref]').forEach(r=>r.onchange=()=>saveConfig({...config,ref:r.value}));
- const so=$('#signout');if(so)so.onclick=e=>{e.preventDefault();LS.set('sess',null);sess=null;location.hash='';gate()};
+ const so=$('#signout');if(so)so.onclick=async e=>{e.preventDefault();await flushSaves();pushAct(true);clearLocal();LS.set('owner',null);LS.set('sess',null);sess=null;isInstructor=false;location.hash='';gate()};
  const sd=$('#saveDue');if(sd)sd.onclick=()=>{const due={};view.querySelectorAll('[data-due]').forEach(i=>{if(i.value)due[i.dataset.due]=i.value});saveConfig({...config,due})};
 }
 
