@@ -636,29 +636,36 @@ function normLoad(r){if(!MS||!r||!r.ok)return r;const rows=x=>Array.isArray(x)?x
  rows(r.due).forEach(x=>{const w=WORLDS.find(w=>w.name.toLowerCase()===String(x.Metaphor||'').trim().toLowerCase());const d=xlDate(x['Due date']);if(w&&d)due[w.id]=ymd(d)});
  rows(r.settings).forEach(x=>{set[String(x.Setting||'').trim().toLowerCase()]=String(x.Value||'').trim()});
  return{ok:true,name:r.name,role:r.role,saves,feedback:fb,due,settings:{ref:set['reference maps']||'after'}}}let sess=SHEET?LS.get('sess'):null,pendingEv=[];
-async function api(action,data){data=Object.assign({},data||{});data.when=new Date().toLocaleString([], {year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});if(MS&&data.pin!=null){data.pinHash=await sha(String(data.email||'').trim().toLowerCase()+':'+data.pin);delete data.pin;if(data.email)data.email=String(data.email).trim().toLowerCase()}
+async function api(action,data){data=Object.assign({},data||{});data.when=data.when||new Date().toLocaleString([], {year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});if(MS&&data.pin!=null){data.pinHash=await sha(String(data.email||'').trim().toLowerCase()+':'+data.pin);delete data.pin;if(data.email)data.email=String(data.email).trim().toLowerCase()}
  if(MS&&action==='save')data.id=(sess&&sess.email)+'|'+data.key;
  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),45000);
  try{const r=await fetch(SHEET,{method:'POST',redirect:'follow',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...(data||{}),email:(data&&data.email)||(sess&&sess.email),token:sess&&sess.token}),signal:ctl.signal});clearTimeout(t);let j=await r.json();if(j&&j.needSignIn){LS.set('sess',null);sess=null}if(action==='load')j=normLoad(j);return j}
  catch(e){clearTimeout(t);return{ok:false,offline:true,error:'Could not reach the class sheet. Check your connection and try again.'}}}
 const sheetQ={};let flushT=null,inFlight=null,again=false,actDirty=false;
 // The class workbook can only take so many requests a day, so everything is bundled:
-// at most one request every 2 minutes while someone is working, plus one when they leave the page.
-const FLUSH_MS=120000;
+// at most one request every 5 minutes while someone is working, plus one when they leave the page.
+// Everything is also kept on the device, so nothing is lost if the workbook can't be reached.
+const FLUSH_MS=300000;let warnedOffline=false;
 function schedule(){if(!flushT)flushT=setTimeout(()=>{flushT=null;flushAll()},FLUSH_MS)}
 function sheetSave(k,v){sheetQ[k]=v;schedule()}
 function actSummary(){const slim={first:act.first,visits:act.visits,mins:act.mins,last:act.last,worlds:act.worlds,submitted:Object.fromEntries(Object.entries(act.submitted||{}).map(([k,v])=>[k,{t:v.t,score:v.score}]))};
  return{act:JSON.stringify(slim),name:myName,visits:act.visits||0,mins:act.mins||0,maps:WORLDS.filter(w=>(act.worlds[w.id]||{}).nodes>1).map(w=>w.name+' '+act.worlds[w.id].strength+'%').join(', '),quizzes:WORLDS.filter(w=>(act.worlds[w.id]||{}).of).map(w=>w.name+' '+act.worlds[w.id].best+'/'+act.worlds[w.id].of).join(', '),submitted:WORLDS.filter(w=>(act.submitted||{})[w.id]).map(w=>w.name+' '+new Date(act.submitted[w.id].t).toLocaleDateString()).join(', ')}}
+async function sendPendingSubs(){const q=LS.get('pendingSub')||[];if(!q.length)return true;const left=[];for(const p of q){const r=await api('submit',p);if(!(r&&r.ok))left.push(p)}LS.set('pendingSub',left);if(q.length&&!left.length)toast('Your waiting submission reached your professor.');return !left.length}
 async function flushAll(){
  if(!sess)return;if(inFlight){again=true;return inFlight}
  clearTimeout(flushT);flushT=null;
+ if((LS.get('pendingSub')||[]).length){inFlight=sendPendingSubs().then(ok=>{if(!ok)schedule()});try{await inFlight}finally{inFlight=null}}
  const ks=Object.keys(sheetQ),saves=[],sent={};
  for(const k of ks){const v=sheetQ[k];delete sheetQ[k];const data=JSON.stringify(v);if(MS&&data.length>32000){toast('This map is too big to save to the class workbook. It is still saved on this device.');continue}saves.push({key:k,data});sent[k]=v}
  const ev=pendingEv.splice(0);
  if(!saves.length&&!ev.length&&!actDirty)return;
  const body={saves,events:ev.map(e=>({...e,metaphor:e.w&&WD[e.w]?WD[e.w].name:''}))};if(act){Object.assign(body,actSummary());actDirty=false}
  inFlight=(async()=>{const r=await api('push',body);
-  if(!r||!r.ok){for(const k in sent)if(!(k in sheetQ))sheetQ[k]=sent[k];pendingEv.unshift(...ev);actDirty=true;if(sess)schedule()}})();
+  const dot=$('#sync');
+  if(!r||!r.ok){for(const k in sent)if(!(k in sheetQ))sheetQ[k]=sent[k];pendingEv.unshift(...ev);actDirty=true;if(sess)schedule();
+   if(dot){dot.classList.remove('on');dot.title="Saved on this device. The class workbook didn't answer, so it will try again in a few minutes."}
+   if(!warnedOffline&&!r.needSignIn){warnedOffline=true;toast("Your work is saved on this device. It will reach the class workbook in a few minutes.")}}
+  else{warnedOffline=false;if(dot){dot.classList.add('on');dot.title='Saved to the class workbook at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}}})();
  try{await inFlight}finally{inFlight=null;if(again){again=false;flushAll()}}}
 const flushSaves=flushAll;
 function clearLocal(){const keep=['7i:sess','7i:wasHere','7i:owner'];Object.keys(localStorage).filter(k=>k.startsWith('7i:')&&!keep.includes(k)).forEach(k=>localStorage.removeItem(k));Object.keys(cache).forEach(k=>delete cache[k]);act=null}
@@ -958,7 +965,7 @@ function hub(){
  </details></div></section>`}
  <div class="foot">Built by Mason Thingvold for MGMT 400 Organization Theory at the University of North Dakota.</div>`;
  view.querySelectorAll('input[name=ref]').forEach(r=>r.onchange=()=>saveConfig({...config,ref:r.value}));
- const so=$('#signout');if(so)so.onclick=async e=>{e.preventDefault();so.textContent='Saving...';if(act)actDirty=true;await flushAll();clearLocal();LS.set('owner',null);LS.set('sess',null);sess=null;isInstructor=false;location.hash='';gate()};
+ const so=$('#signout');if(so)so.onclick=async e=>{e.preventDefault();so.textContent='Saving...';if(act)actDirty=true;await flushAll();if((LS.get('pendingSub')||[]).length){so.textContent='Sign out';toast("Your submission hasn't reached the class workbook yet. Stay signed in and try again in a few minutes.");return}clearLocal();LS.set('owner',null);LS.set('sess',null);sess=null;isInstructor=false;location.hash='';gate()};
  const sd=$('#saveDue');if(sd)sd.onclick=()=>{const due={};view.querySelectorAll('[data-due]').forEach(i=>{if(i.value)due[i.dataset.due]=i.value});saveConfig({...config,due})};
 }
 
@@ -1316,7 +1323,10 @@ function coachPanel(pb){
 function submitMap(){if(!act){toast('Sign in to submit your map');return}
  const w=ed.w,c=check(ed.m,w),k=skills(ed.m);
  const d=modal('Submit to your professor',`<p class="muted" style="margin:0">This saves a copy of your map as it is right now, with a timestamp. You can resubmit later and your professor will see the newest version.</p><ul class="chk" style="margin-top:12px"><li><span class="${c.score>=70?'ok':'no'}">${c.score}%</span>&nbsp;map strength</li><li><span class="${k.cross>=2?'ok':'no'}">${k.cross}</span>&nbsp;cross-links</li><li><span class="${!k.unl?'ok':'no'}">${k.unl}</span>&nbsp;links without words</li></ul>`,'<button class="btn sm" data-x>Not yet</button><button class="btn sm pri" id="sGo">Submit</button>');
- $('#sGo',d).onclick=async()=>{if(SHEET){const by={};ed.m.nodes.forEach(n=>by[n.id]=n);const sent=ed.m.links.map(l=>`${by[l.f]?.l} ${l.p||'...'} ${by[l.t]?.l}.`).join('\n');$('#sGo',d).textContent='Submitting...';const r=await api('submit',{metaphor:w.name,name:myName,w:w.id,score:c.score,levels:k.levels,cross:k.cross,pct:k.pct,focus:ed.m.focus||'',sentences:sent,map:{focus:ed.m.focus||'',nodes:ed.m.nodes,links:ed.m.links}});if(!r.ok){toast(r.error||'Could not submit. Try again.');$('#sGo',d).textContent='Submit';return}}
+ $('#sGo',d).onclick=async()=>{if(SHEET){const by={};ed.m.nodes.forEach(n=>by[n.id]=n);const sent=ed.m.links.map(l=>`${by[l.f]?.l} ${l.p||'...'} ${by[l.t]?.l}.`).join('\n');$('#sGo',d).textContent='Submitting...';const payload={metaphor:w.name,name:myName,w:w.id,score:c.score,levels:k.levels,cross:k.cross,pct:k.pct,focus:ed.m.focus||'',sentences:sent,map:{focus:ed.m.focus||'',nodes:ed.m.nodes,links:ed.m.links},when:new Date().toLocaleString([], {year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})};const r=await api('submit',payload);
+ if(!r.ok){if(r.needSignIn){toast('Please sign in again, then submit.');$('#sGo',d).textContent='Submit';return}
+  const q=(LS.get('pendingSub')||[]).filter(p=>p.w!==w.id);q.push(payload);LS.set('pendingSub',q);schedule();
+  modal('Submission saved',`<p class="muted" style="margin:0">The class workbook is busy right now, so your map is saved on this device with the time you submitted (${esc(payload.when)}). It will send to your professor automatically in a few minutes while this page is open. Keep this tab open until you see it go through.</p>`,'<button class="btn sm pri" data-x>Got it</button>')}}
  act.submitted=act.submitted||{};act.submitted[w.id]={t:Date.now(),score:c.score,map:{focus:ed.m.focus||'',nodes:ed.m.nodes,links:ed.m.links}};if(!SHEET)track(w.id,'Submitted map ('+c.score+'%)');pushAct(true);d.remove();toast('Submitted. Remember to upload the PDF to Blackboard too.');side()};
 }
 
