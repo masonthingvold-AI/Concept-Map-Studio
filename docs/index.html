@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept Map Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool for a college class: calm, professional, plain
+   IDEA a course workbook with a CmapTools-style canvas; each metaphor keeps its own accent colour
+   PICTURE the student's own concept map on the canvas; on Learn, the branch-by-branch guide
+   COLOUR white paper ground, ink text, one accent per metaphor, branch colours from the professor's maps
+   TYPE Inter throughout, weight does the work
+   LAYOUT top bar, then either guide (nav + content) or builder (bank, canvas, panel); phone stacks */
+:root{color-scheme:light;--bg:#f5f6f8;--bg2:#ffffff;--bg3:#f0f2f5;--line:#dfe3e8;--ink:#15181d;--ink2:#5a6270;--wc:#7f97ad;--good:#1c8c4e;--bad:#c73e3e;--warn:#b7791f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{letter-spacing:-.015em;line-height:1.15;margin:0;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--bg2);text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;white-space:nowrap}
+.btn:hover{border-color:var(--ink2)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.muted{color:var(--ink2)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:0 max(3vw,16px);height:60px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:16px;white-space:nowrap}
+.brand small{font-weight:500;color:var(--ink2);font-size:13px}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--ink);display:grid;place-items:center}
+.brand i svg{width:16px;height:16px}
+.wpick{display:flex;align-items:center;gap:8px;margin-left:8px;padding-left:16px;border-left:1px solid var(--line)}
+.wpick .dot{width:10px;height:10px;border-radius:50%;background:var(--wc);flex:none}
+.wsel{min-height:38px;border:0;background:transparent;font-weight:600;font-size:15px;padding:0 4px;max-width:340px}
+.tabs{display:flex;gap:2px;margin-left:auto;height:100%}
+.tabs a{display:flex;align-items:center;padding:0 14px;text-decoration:none;color:var(--ink2);font-weight:600;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--ink);border-color:var(--ink)}
+.tabs a:hover{color:var(--ink)}
+.sync{width:9px;height:9px;border-radius:50%;background:#c9ced6;flex:none}
+.sync.on{background:var(--good)}
+@media(max-width:760px){.top{height:auto;flex-wrap:wrap;padding-block:8px;gap:8px}.brand small{display:none}.wpick{margin-left:0;padding-left:0;border:0}.tabs{width:100%;margin-left:0;height:44px;overflow-x:auto}.tabs a{flex:1;justify-content:center}}
+</style>
+<header class="top">
+ <a class="brand" href="#home" aria-label="Concept Map Studio home"><i><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="#fff"><rect x="5" y="1" width="6" height="4" rx="1"/><rect x="1" y="11" width="5" height="4" rx="1"/><rect x="10" y="11" width="5" height="4" rx="1"/></g><path d="M8 5v3M3.5 11V8h9v3" stroke="#fff" stroke-width="1.4" fill="none"/></svg></i><span>Concept Map Studio <small>MGMT 400</small></span></a>
+ <div class="wpick hide" id="wpick"><span class="dot"></span><select class="wsel" id="wsel" aria-label="Choose a metaphor"></select></div>
+ <nav class="tabs hide" id="tabs"></nav>
+ <span class="sync" id="sync" title="Saved on this device"></span>
+</header>
+<main id="view"></main>
+
+<style>
+/* home */
+.hero{background:#fff;border-bottom:1px solid var(--line)}
+.hero h1{font-size:clamp(30px,4vw,44px);max-width:20ch}
+.hero p{max-width:64ch;color:var(--ink2);font-size:17px;margin:12px 0 0}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}
+.flow div{border-top:3px solid var(--ink);padding-top:10px}
+.flow b{display:block;font-size:15px}
+.flow span{font-size:14px;color:var(--ink2)}
+.worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.wt{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:12px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--c)}
+.wt .em{width:52px;height:52px}
+.wt .hd{display:flex;gap:12px;align-items:center}
+.wt h3{font-size:19px}
+.wt .ch{font-size:13px;color:var(--ink2)}
+.wt .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.wt .acts a{flex:1;justify-content:center}
+.meter{height:6px;border-radius:6px;background:var(--bg3);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--c);border-radius:6px}
+.mrow{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
+.inst{border-top:1px solid var(--line);background:#fff}
+.inst details{max-width:780px}
+.inst summary{cursor:pointer;font-weight:600;font-size:17px;min-height:44px;display:flex;align-items:center}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.opt input{width:20px;height:20px;margin-top:3px;accent-color:#15181d}
+.dt{width:100%;border-collapse:collapse;font-size:14px}
+.dt th{text-align:left;font-size:12.5px;color:var(--ink2);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dt th .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.dt td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.dt tbody tr{cursor:pointer}
+.dt tbody tr:hover{background:var(--bg3)}
+.nw{white-space:nowrap}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;min-width:44px;text-align:center;padding:2px 8px;border-radius:999px;font-weight:600;font-size:13px;background:color-mix(in srgb,var(--good) calc(var(--p)*1%),#eef0f3);color:var(--ink)}
+.coach{list-style:none;margin:12px 0 0;padding:0}
+.coach li{border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:#fff}
+.coach li.cur{border-color:var(--ink)}
+.coach li>button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:10px 12px}
+.coach li b{display:block;font-size:14.5px}
+.coach li em{font-style:normal;font-size:13px;color:var(--ink2)}
+.coach .ci{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:var(--bg3);color:var(--ink2)}
+.coach li.ok .ci{background:var(--good);color:#fff}
+.coach li.cur .ci{background:var(--ink);color:#fff}
+.coach li p{margin:0;padding:0 12px 10px 46px;font-size:14px}
+.coach li>div,.coach li>.btn{margin:0 12px 12px 46px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span,.tags a{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--bg3);color:var(--ink);text-decoration:none}
+.tags .g{background:#e3f4ea;color:var(--good)}
+.tags .f{background:#15181d;color:#fff}
+.exband{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px;padding:20px;border-radius:12px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--ink)}
+.exband h3{font-size:19px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font-weight:600;font-size:14px;cursor:pointer;min-height:40px}
+.chip input{width:16px;height:16px;accent-color:#15181d}
+.chip .sw{width:9px;height:9px;border-radius:2px}
+.dues{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.dues label{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;font-weight:600;font-size:14px}
+.dues input{min-height:36px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font-size:15px}
+.sub{font-size:11.5px;font-weight:700;color:var(--good)}
+.authf{display:grid;gap:12px}
+.authf label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.authf input{min-height:46px;border-radius:9px;border:1px solid var(--line);padding:0 12px;font-size:16px;font-weight:400}
+.authf input:focus{border-color:var(--ink)}
+.err{margin:0;color:var(--bad);font-weight:600;font-size:14.5px}
+.foot{padding:24px max(4vw,16px);color:var(--ink2);font-size:14px;text-align:center}
+@media(max-width:760px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* learn */
+.lhead{background:#fff;border-bottom:1px solid var(--line);border-top:4px solid var(--wc)}
+.lhead .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
+.lhead .em{width:72px;height:72px}
+.lhead .ch{color:var(--ink2);font-weight:600;font-size:14px;margin-bottom:6px}
+.lhead h1{font-size:clamp(28px,3.6vw,40px)}
+.lhead p{color:var(--ink2);max-width:68ch;margin:12px 0 0;font-size:17px}
+.fq{margin-top:16px;padding:12px 16px;border-left:3px solid var(--wc);background:var(--bg3);border-radius:0 8px 8px 0;font-weight:500}
+.guide{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;align-items:start}
+.gnav{position:sticky;top:76px;display:flex;flex-direction:column;gap:2px}
+.gnav button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;font-size:14.5px;color:var(--ink2);font-weight:500;min-height:40px}
+.gnav button:hover{background:var(--bg3);color:var(--ink)}
+.gnav button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+.gnav .sw{width:10px;height:10px;border-radius:3px;flex:none;background:var(--ink2)}
+.gnav .n{font-variant-numeric:tabular-nums;color:var(--ink2);width:16px;flex:none}
+.gsec{background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(18px,2.6vw,28px);margin-bottom:16px;scroll-margin-top:80px}
+.gsec h2{font-size:clamp(21px,2.4vw,26px);display:flex;align-items:center;gap:10px}
+.gsec h2 .sw{width:14px;height:14px;border-radius:4px;flex:none}
+.gsec .q{margin:8px 0 0;font-size:16px;color:var(--ink2)}
+.gsec .q b{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:16px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;border-left:4px solid var(--cc,var(--line))}
+.card h4{margin:0 0 4px;font-size:15.5px}
+.card .k{font-size:12.5px;color:var(--ink2);margin-bottom:2px}
+.card p{margin:0;font-size:14.5px;color:var(--ink2)}
+.ref{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--bg3);font-size:14.5px}
+.ref ul{margin:6px 0 0;padding-left:18px}
+.lock{margin-top:14px;font-size:14px;color:var(--ink2)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.pm{border-radius:10px;padding:14px 16px;border:1px solid var(--line)}
+.pm h3{font-size:17px;margin-bottom:6px}
+.pm ul{margin:0;padding-left:18px;color:var(--ink2);font-size:15px}
+.pm.p{border-top:3px solid var(--good)}
+.pm.m{border-top:3px solid var(--bad)}
+.refl label{display:block;font-weight:600;margin:16px 0 6px}
+.refl textarea{width:100%;min-height:96px;border-radius:9px;border:1px solid var(--line);background:#fff;padding:12px;font-size:16px;resize:vertical}
+.chk2{list-style:none;padding:0;margin:12px 0 0;counter-reset:c}
+.chk2 li{counter-increment:c;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.chk2 li::before{content:counter(c);width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center}
+.gnext{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.atlas{position:relative;height:min(64vh,560px);border-radius:10px;border:1px solid var(--line);overflow:hidden;margin-top:14px;background:#fbfbfc}
+.atlas svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+@media(max-width:860px){.guide{grid-template-columns:minmax(0,1fr)}.gnav{position:sticky;top:96px;z-index:5;flex-direction:row;overflow-x:auto;background:var(--bg);padding:6px 0}.gnav button{white-space:nowrap;flex:none}.two{grid-template-columns:minmax(0,1fr)}.lhead .em{width:52px;height:52px}}
+</style>
+
+<style>
+/* builder */
+.ed{display:grid;grid-template-columns:250px minmax(0,1fr) 310px;height:calc(100vh - 61px);height:calc(100dvh - 61px)}
+.bank,.side{background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.bank{border-right:1px solid var(--line)}
+.side{border-left:1px solid var(--line)}
+.bhead{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.bhead h3{font-size:16px}
+.bhead p{margin:4px 0 0;font-size:13px;color:var(--ink2)}
+.blist{overflow:auto;padding:6px 12px 16px}
+.bg{margin-top:14px}
+.bg>header{display:flex;align-items:center;gap:8px;padding:6px 2px;font-size:13px;font-weight:600;color:var(--ink);border-bottom:2px solid var(--cc,var(--line));margin-bottom:6px}
+.bg>header .sw{width:10px;height:10px;border-radius:3px;background:var(--cc,var(--ink2))}
+.bg>header span{flex:1}
+.bg>header em{font-style:normal;color:var(--ink2);font-weight:500}
+.bgl{display:flex;flex-direction:column;gap:5px}
+.bi{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:14px;text-align:left;cursor:grab;min-height:38px}
+.bi:hover{border-color:var(--ink2)}
+.bi .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--cc,var(--ink2))}
+.bi.used{background:var(--bg3);color:var(--ink2)}
+.bi.used .dot{background:var(--good)}
+.bi span{flex:1}
+.canvas{position:relative;display:flex;flex-direction:column;min-height:0}
+.tbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
+.fqbar{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--ink2)}
+.fqbar span{white-space:nowrap}
+.fqbar input{flex:1;min-height:34px;border-radius:7px;border:1px solid transparent;background:var(--bg3);padding:0 10px;font-size:15px;color:var(--ink);font-weight:500}
+.fqbar input:focus{border-color:var(--ink2);background:#fff}
+.tbar input{width:100%;min-height:38px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 12px;font-size:15px}
+.tbar .sep{width:1px;height:24px;background:var(--line);margin:0 2px}
+.ib{min-width:36px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:#fff;display:inline-grid;place-items:center;font-size:13.5px;font-weight:600;padding:0 9px;white-space:nowrap}
+.ib:hover{border-color:var(--ink2)}
+.ib:disabled{opacity:.4;cursor:default}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background-color:#fbfbfc;background-image:radial-gradient(circle,#dde1e6 1px,transparent 1px);background-size:22px 22px}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage.drop{outline:2px dashed var(--ink2);outline-offset:-6px}
+.edin{position:absolute;z-index:5;min-height:38px;border-radius:8px;border:2px solid var(--ink);background:#fff;padding:0 10px;font-size:16px;width:220px}
+.tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 14px;font-size:14px;color:var(--ink2);max-width:min(560px,90%);text-align:center;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.ptabs{display:flex;border-bottom:1px solid var(--line)}
+.ptabs button{flex:1;min-height:46px;border:0;background:none;font-weight:600;font-size:14.5px;color:var(--ink2);border-bottom:2px solid transparent}
+.ptabs button.on{color:var(--ink);border-color:var(--ink)}
+.pbody{overflow:auto;padding:14px;flex:1}
+.prop{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;margin-bottom:6px;font-size:14px}
+.prop b{font-weight:600}
+.prop i{color:var(--ink2);font-style:italic}
+.prop.warn{border-color:var(--bad)}
+.score{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.ring{width:80px;height:80px;flex:none}
+.score h3{font-size:17px}
+.chk{list-style:none;margin:0;padding:0}
+.chk li{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.chk .ok{color:var(--good);font-weight:700}
+.chk .no{color:var(--bad);font-weight:700}
+.hint{margin-top:12px;padding:12px;border-radius:9px;background:var(--bg3);font-size:14px}
+.rv .verdict{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.rv .v-good{background:#e3f4ea;color:var(--good)}
+.rv .v-check{background:#fdf1dc;color:var(--warn)}
+.rv .v-bad{background:#fbe4e4;color:var(--bad)}
+.rv .v-own{background:var(--bg3);color:var(--ink2)}
+.rv .sent{font-size:16px;margin:10px 0;padding:12px;border-radius:9px;border:1px solid var(--line)}
+.rv .sent i{font-style:italic;color:var(--ink2)}
+.rv h4{font-size:14px;margin:12px 0 4px}
+.rv p{margin:0;font-size:14.5px}
+.rv .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.rv .prog{height:5px;border-radius:5px;background:var(--bg3);overflow:hidden;margin-bottom:12px}
+.rv .prog i{display:block;height:100%;background:var(--ink)}
+.bars div{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13.5px;margin:6px 0}
+.bars .t{height:8px;border-radius:8px;background:var(--bg3);overflow:hidden;grid-column:1/-1}
+.bars .t i{display:block;height:100%}
+.n{cursor:grab}
+.n rect.b{fill:#fff;stroke:#8a93a1;stroke-width:1.4}
+.n text{fill:#15181d;font:600 13.5px Inter,Arial,sans-serif}
+.n.cf rect.b{stroke:rgba(0,0,0,.35);stroke-width:1.1}
+.g-title rect.b{fill:#eef1f4;stroke:#15181d;stroke-width:1.8}
+.g-def text{font-weight:400;font-style:italic}
+.g-thinker rect.b{stroke-dasharray:5 3}
+.g-core rect.b{fill:var(--wc)}
+.n.sel rect.b{stroke:#15181d;stroke-width:3}
+.n .h{fill:#15181d;stroke:#fff;stroke-width:2;opacity:0;cursor:crosshair}
+.n:hover .h,.n.sel .h{opacity:1}
+.lk path{fill:none}
+.lk .ln{stroke:#8a93a1;stroke-width:1.5}
+.lk .hit{stroke:transparent;stroke-width:14}
+.lk rect{fill:#fbfbfc}
+.lk text{fill:#3b424d;font:500 12px Inter,Arial,sans-serif}
+.lk.xl .ln{stroke-dasharray:6 5;stroke:#a7afba}
+.lk.xl text{fill:#6b7380;font-style:italic}
+.lk.sel .ln{stroke:#15181d;stroke-width:2.4}
+.lk.sel text{fill:#15181d;font-weight:700}
+.lk.dim,.n.dim{opacity:.22}
+.lk.warn .ln{stroke:var(--bad);stroke-dasharray:5 4}
+.ed.nobank{grid-template-columns:minmax(0,1fr) 310px!important}.ed.noside{grid-template-columns:250px minmax(0,1fr)!important}.ed.nobank.noside{grid-template-columns:minmax(0,1fr)!important}.ed.nobank .bank,.ed.noside .side{display:none}
+.ib[aria-pressed=true]{background:var(--bg3);border-color:var(--ink2)}
+@media(max-width:1100px){.ed{grid-template-columns:220px minmax(0,1fr) 290px}}
+@media(max-width:820px){.ed{display:flex;flex-direction:column;height:auto}.bank{border-right:0;border-bottom:1px solid var(--line);max-height:260px}.canvas{height:72vh}.side{border-left:0;border-top:1px solid var(--line);min-height:320px}}
+/* test */
+.prac{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin-top:16px}
+.fc{position:relative;min-height:260px;border-radius:14px;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#fff;border:1px solid var(--line);border-top:4px solid var(--wc);cursor:pointer}
+.fc .t{font-weight:700;font-size:clamp(20px,2.4vw,26px);line-height:1.25;max-width:40ch}
+.fc .d{font-size:17px;max-width:52ch}
+.fc .k{position:absolute;top:12px;left:16px;font-size:13px;color:var(--ink2)}
+.frow{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:12px}
+.quiz{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+.quiz .q{font-size:17px;margin:10px 0 14px;font-weight:600}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;min-height:48px;padding:10px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;font-weight:500;font-size:15px}
+.opts button:hover{border-color:var(--ink2)}
+.opts button.right{border-color:var(--good);background:#e3f4ea}
+.opts button.wrong{border-color:var(--bad);background:#fbe4e4}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:8px 14px;font-weight:600;font-size:14px;color:var(--ink2);min-height:40px}
+.seg button.on{background:var(--ink);color:#fff}
+.src{font-size:13.5px;color:var(--ink2);margin-top:6px}
+@media(max-width:860px){.prac{grid-template-columns:minmax(0,1fr)}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:#15181d;color:#fff;border-radius:9px;padding:10px 16px;font-weight:600;font-size:15px;max-width:90vw}
+.modal{position:fixed;inset:0;z-index:40;background:rgba(15,17,21,.45);display:grid;place-items:center;padding:16px}
+.modal .box{background:#fff;border-radius:14px;padding:22px;max-width:460px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.modal h3{font-size:19px;margin-bottom:8px}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+</style>
+<script src="config.js"></script>
+<div id="toast" class="toast hide" role="status"></div>
+<script>
+/* concept: [id, label, definition, group, color]  groups: title, focus, def, thinker, idea
+   link: [from, linking words, to, "x" for a cross-link] */
+const WORLDS=[
+{id:"machine",name:"Machine",title:"Organizations as Machines",topic:"Mechanistic models of organizations and management",assigned:false,color:"#9fb4c7",
+focus:"How does seeing an organization as a machine shape the way it is designed and managed?",
+intro:"The machine metaphor is the one most of us already work inside. Think about a fast food line or a call center: every step is planned, timed and repeated, and the person doing the work is expected to follow the process. Morgan uses this chapter to show where that way of thinking came from, why it works so well in some places, and what it costs the people inside it.",
+branches:{"blue": {"name": "Core ideas", "q": "What is the machine view trying to achieve?"}, "pink": {"name": "Adam Smith and the division of labor", "q": "What changed when work was split into small, specialized tasks?"}, "green": {"name": "Frederick Taylor and scientific management", "q": "What did Taylor change about who plans the work and who does it?"}, "orange": {"name": "Fayol, Weber and classical management", "q": "What principles and structures make an organization run like a machine?"}},
+concepts:[
+["title","The Machine Metaphor of Organizations","Organizations seen as machines: rational instruments built for efficient, routine, predictable work.","title","gray"],
+["rat","Organizational rationality","Designing an organization by applying general principles toward specific goals.","focus","blue"],
+["eff","Efficiency (and consistency)","Getting the most output from the least input, the same way every time. The payoff the machine view is built for.","focus","blue"],
+["ratdef","The systematic use of general principles to design an organization for specific objectives","Definition of organizational rationality.","def","gray"],
+["smith","Adam Smith","Economist who observed how dividing work into small specialized tasks boosted productivity (the pin factory).","thinker","pink"],
+["divlab","Division of labor","Splitting work into separate jobs done by different people.","idea","pink"],
+["spec","Specialization of tasks","Each worker repeats one narrow task until it is done quickly and well.","idea","pink"],
+["craft","Difference between craftwork and factory work","Craft workers made whole products; factory workers do one small step.","idea","pink"],
+["mass","Mass production","Producing large volumes of identical products on a fixed line.","idea","pink"],
+["mech","Mechanization","Replacing human effort with machines, and organizing people around the machines.","idea","pink"],
+["taylor","Frederick Taylor","Engineer who founded scientific management with time and motion study.","thinker","green"],
+["sci","Scientific management","Studying each task to find the one best way to do it, then making workers follow it.","idea","green"],
+["sep","Separate management and labor","Managers plan and design the work; workers carry it out.","idea","green"],
+["study","Use scientific methods to study work","Time and motion study to find the most efficient method.","idea","green"],
+["redesign","Redesign jobs for simplicity and efficiency","Break jobs into simple, repeatable steps.","idea","green"],
+["select","Select, train and monitor workforce for compliance","Pick the right person, train them in the method and check that they follow it.","idea","green"],
+["fayol","Henri Fayol","French executive who wrote some of the first general principles of management.","thinker","orange"],
+["weber","Max Weber","Sociologist who described bureaucracy as the most efficient form of administration, and warned about its iron cage.","thinker","orange"],
+["classical","Classical management theory","The view that management means designing a precise structure of jobs, authority and control.","idea","orange"],
+["fourteen","14 general management principles","Fayol's principles, such as division of work, unity of command, scalar chain and span of control.","idea","orange"],
+["bprin","Principles of bureaucracy","Weber's description of administration run by offices, rules and records.","idea","orange"],
+["rla","Rational-legal authority","Power accepted because it comes from rules and position, not from the person.","idea","orange"],
+["hier","Hierarchy","Clear levels of positions, each supervised by the one above.","idea","orange"],
+["lines","Clear lines of authority","Everyone knows who they report to and who decides.","idea","orange"],
+["rules","Formal rules and procedures","Written rules that make work consistent no matter who does it.","idea","orange"],
+["expert","Expertise, rather than favoritism","People are hired and promoted for their qualifications.","idea","orange"]],
+links:[
+["title","is focused on","rat"],["title","is focused on","eff"],["rat","is defined as","ratdef"],
+["rat","influenced","smith"],["rat","influenced","taylor"],["rat","influenced","fayol"],["rat","influenced","weber"],
+["smith","observed the","divlab"],["smith","observed the","spec"],["divlab","produces","craft"],["divlab","produces","mass"],["divlab","produces","mech"],
+["taylor","developed","sci"],["sci","features","sep"],["sci","features","study"],["sci","features","redesign"],["sci","features","select"],
+["fayol","part of","classical"],["fayol","identified","fourteen"],["weber","identified","bprin"],
+["bprin","based on","rla"],["bprin","based on","hier"],["bprin","based on","lines"],["bprin","based on","rules"],["bprin","based on","expert"],
+["weber","part of","classical","x"],["classical","features","bprin","x"],
+["divlab","results in","eff","x"],["sci","results in","eff","x"],["classical","results in","eff","x"]],
+plus:["Works well when the environment is stable, the task is straightforward, the same product is made over and over, precision matters, and people are willing to act like parts."],
+minus:["Hard to adapt to change.","Can produce mindless, unquestioning bureaucracy.","Unintended consequences: people serve the rules instead of the goals.","Dehumanizing effects on people in narrow, repetitive jobs."],
+reflect:["Pick an organization you belong to. Which parts of it run like a machine, and what would break if the environment suddenly changed?","Where have you seen a rule followed even though it no longer served its purpose?"]},
+
+{id:"organism",name:"Organism",title:"Organizations as Organisms",topic:"Organic models of organizations and management",assigned:true,color:"#62c370",
+focus:"What changes when we treat an organization as a living system that must adapt to its environment?",
+intro:"The organic metaphor flips the machine view around. Instead of a tool someone designed, the organization is treated like something alive. It has needs, it depends on its environment, and it has to adapt or it dies. This chapter is also where the idea that there is no one best way to organize really takes hold.",
+branches:{"blue": {"name": "Core ideas", "q": "What does it mean to treat an organization as a living thing?"}, "pink": {"name": "Organizational needs", "q": "What do people need from work besides a paycheck?"}, "green": {"name": "Open systems", "q": "How does an organization stay alive inside its environment?"}, "orange": {"name": "Contingency theory", "q": "Why is there no one best way to organize?"}, "purple": {"name": "Ecology of organizations", "q": "What decides which organizations survive?"}},
+concepts:[
+["title","The Organic Metaphor of Organizations","Organizations seen as living systems that must meet needs and adapt to their environment.","title","gray"],
+["living","Organizations as living systems","Organizations behave like organisms: they have needs, depend on an environment and must adapt to survive.","focus","blue"],
+["adapt","Survival and adaptation","Staying in balance with a changing environment. The payoff the organic view is built for.","focus","blue"],
+["livdef","Systems that depend on a wider environment to satisfy their needs","Definition of an organization as a living system.","def","gray"],
+["needs","Organizational needs","People and groups have social and psychological needs, not just economic ones.","idea","pink"],
+["mayo","Hawthorne studies (Elton Mayo)","Research showing that social groups, attention and informal norms shape productivity.","thinker","pink"],
+["maslow","Maslow's hierarchy of needs","Physiological, safety, social, ego and self-actualizing needs.","thinker","pink"],
+["enrich","Job enrichment and participative leadership","Designing work that meets higher-level needs through responsibility, autonomy and involvement.","idea","pink"],
+["sociotech","Socio-technical systems","The human and technical sides of work must be designed together.","idea","pink"],
+["open","Open systems","Organizations constantly exchange energy, information and resources with their environment.","idea","green"],
+["bert","Ludwig von Bertalanffy","Biologist who developed general systems theory.","thinker","green"],
+["exch","Continual exchange with the environment","Inputs come in, outputs go out; the organization cannot be understood apart from its environment.","idea","green"],
+["subsys","Interrelated subsystems","Individuals, groups and departments nested inside the whole, like organs in a body.","idea","green"],
+["homeo","Homeostasis","Self-regulation through negative feedback that keeps the system stable.","idea","green"],
+["entropy","Negative entropy","Open systems resist decay by importing energy from outside.","idea","green"],
+["reqvar","Requisite variety","Internal regulation must be as varied as the environment it deals with.","idea","green"],
+["equifin","Equifinality","There are many different ways to reach the same result.","idea","green"],
+["contin","Contingency theory","The right way to organize depends on the environment, task and technology.","idea","orange"],
+["nobest","No one best way to organize","Good design is a matter of fit, not a universal formula.","idea","orange"],
+["mechorg","Mechanistic vs. organic (Burns and Stalker)","Stable environments suit mechanistic forms; fast-changing ones need flexible, organic forms.","idea","orange"],
+["diffint","Differentiation and integration (Lawrence and Lorsch)","Units must differ to fit their part of the environment and still be tied together.","idea","orange"],
+["species","Variety of species","Organizational forms range from bureaucracy to matrix, project and loosely coupled organic networks.","idea","orange"],
+["five","Mintzberg's five configurations","Simple structure, machine bureaucracy, professional bureaucracy, divisionalized form and adhocracy.","idea","orange"],
+["popeco","Population ecology","Environments select which organizations survive; organizations compete for niches.","idea","purple"],
+["hannan","Hannan and Freeman","Sociologists who developed the population ecology view.","thinker","purple"],
+["vsr","Variation, selection and retention","The evolutionary process by which environments favor some organizational forms.","idea","purple"],
+["orgeco","Organizational ecology","Organizations and environments evolve together through collaboration as well as competition.","idea","purple"]],
+links:[
+["title","is focused on","living"],["title","is focused on","adapt"],["living","is defined as","livdef"],
+["living","is explained through","needs"],["living","is explained through","open"],["living","is explained through","contin"],["living","is explained through","popeco"],
+["needs","were revealed by the","mayo"],["needs","are ranked in","maslow"],["needs","are met through","enrich"],["needs","are met through","sociotech"],
+["open","was developed by","bert"],["open","features","exch"],["open","features","subsys"],["open","features","homeo"],["open","features","entropy"],["open","features","reqvar"],["open","features","equifin"],
+["contin","holds that there is","nobest"],["contin","is supported by","mechorg"],["contin","is supported by","diffint"],["contin","explains the","species"],["contin","explains the","five"],["five","describe the","species","x"],
+["popeco","was developed by","hannan"],["popeco","explains","vsr"],["popeco","is extended by","orgeco"],
+["contin","results in","adapt","x"],["orgeco","results in","adapt","x"]],
+plus:["Draws attention to the environment and to meeting human needs.","Shows there are many options for organizing and that fit matters.","Encourages innovation and flexible, organic forms."],
+minus:["Treats organizations and environments as more concrete and fixed than they are; people shape both.","Assumes all parts work together in unity, which is rarely true.","Can turn into social Darwinist ideology about survival of the fittest."],
+reflect:["Is your organization more mechanistic or organic? Does that fit how fast its environment changes?","Name one need of members that your organization ignores. What happens because of it?"]},
+
+{id:"brain",name:"Brain",title:"Organizations as Brains",topic:"Brain and learning models of organizations and management",assigned:true,color:"#6fa8ff",
+focus:"How can an organization be designed to learn, and to learn how to learn?",
+intro:"The brain metaphor asks how an organization takes in information, makes decisions and learns. The big jump in this chapter is from fixing mistakes to questioning the rules that caused them. By the end, Morgan is describing organizations that can learn how to learn and organize themselves from the inside.",
+branches:{"blue": {"name": "Core ideas", "q": "What does it mean for an organization to think and learn?"}, "pink": {"name": "Information processing", "q": "Why can't organizations make perfectly rational decisions?"}, "green": {"name": "Cybernetics", "q": "How does a system notice a problem and correct itself?"}, "orange": {"name": "Learning organizations", "q": "What is the difference between fixing a mistake and questioning the rules?"}, "purple": {"name": "Holographic design", "q": "How can every part of an organization carry the whole?"}},
+concepts:[
+["title","The Brain Metaphor of Organizations","Organizations seen as brains: information-processing, learning and self-organizing systems.","title","gray"],
+["info","Information processing","Organizations as decision-making systems that gather, interpret and act on information.","focus","blue"],
+["learn","Learning and self-organization","The capacity to learn, adapt and organize from within. The payoff the brain view is built for.","focus","blue"],
+["learndef","The capacity to learn how to learn and to reorganize from within","Definition of learning and self-organization.","def","gray"],
+["simon","Herbert Simon","Nobel economist who showed the limits of rational decision making.","thinker","pink"],
+["bounded","Bounded rationality","People decide with limited information and limited ability to process it.","idea","pink"],
+["satis","Satisficing","Choosing an option that is good enough instead of searching for the best.","idea","pink"],
+["infotech","Information technology","Technology that lets information and decisions spread across the organization, like a network of neurons.","idea","pink"],
+["cyber","Cybernetics","The study of how systems regulate themselves through information and feedback.","idea","green"],
+["wiener","Norbert Wiener","Mathematician who founded cybernetics.","thinker","green"],
+["negfb","Negative feedback","Detecting a deviation from a target and correcting it, like a thermostat.","idea","green"],
+["s1","Sense and scan the environment","Monitor what is happening around the system.","idea","green"],
+["s2","Relate information to operating norms","Compare what is happening with the standard.","idea","green"],
+["s3","Detect significant deviations","Notice when things drift off target.","idea","green"],
+["s4","Initiate corrective action","Act to bring the system back to the norm.","idea","green"],
+["learnorg","Learning organization","An organization built to learn to learn, not just to follow its own plan.","idea","orange"],
+["double","Double-loop learning","Questioning whether the operating norms themselves are right.","idea","orange"],
+["argyris","Argyris and Schön","Scholars who distinguished single-loop from double-loop learning.","thinker","orange"],
+["single","Single-loop learning","Detecting and correcting errors against existing norms.","idea","orange"],
+["scan","Scan and anticipate change","Watch the environment for signals of change and act early.","idea","orange"],
+["challenge","Question and change operating norms","Build in ways to challenge basic assumptions and routines.","idea","orange"],
+["emerge","Allow strategic direction to emerge","Set limits, then let good strategy emerge from action.","idea","orange"],
+["holo","Holographic organization","Designing so the whole is built into every part, letting the organization self-organize.","idea","purple"],
+["p1","Build the whole into every part","Shared vision, culture, information networks and holistic teams carry the whole into each unit.","idea","purple"],
+["p2","Importance of redundancy","Extra capacity in skills and functions so parts can take on each other's work.","idea","purple"],
+["p3","Requisite variety","Each part's internal variety should match the complexity of the environment it faces.","idea","purple"],
+["p4","Minimum critical specification","Define only what is essential and leave the rest open.","idea","purple"],
+["p5","Learn to learn","Develop the ability to question, reflect and change norms over time.","idea","purple"]],
+links:[
+["title","is focused on","info"],["title","is focused on","learn"],["learn","is defined as","learndef"],
+["info","was studied by","simon"],["simon","identified","bounded"],["bounded","leads to","satis"],["info","is spread through","infotech"],
+["learn","builds on","cyber"],["learn","builds on","learnorg"],["learn","builds on","holo"],
+["cyber","was developed by","wiener"],["cyber","features","negfb"],["negfb","follows","s1"],["negfb","follows","s2"],["negfb","follows","s3"],["negfb","follows","s4"],
+["learnorg","requires","double"],["double","was identified by","argyris"],["double","goes beyond","single"],["learnorg","must","scan"],["learnorg","must","challenge"],["learnorg","must","emerge"],
+["holo","features","p1"],["holo","features","p2"],["holo","features","p3"],["holo","features","p4"],["holo","features","p5"],
+["negfb","enables","single","x"],["holo","results in","learn","x"]],
+plus:["Shows how to build learning and self-organization into organizations facing constant change.","Explains how information technology can spread intelligence through an organization."],
+minus:["Learning collides with the realities of power and control.","Learning can become an end in itself, losing sight of what the organization is for."],
+reflect:["Think of a mistake your organization keeps repeating. Is it stuck in single-loop learning?","Which unspoken norm in your organization most needs to be questioned?"]},
+
+{id:"culture",name:"Culture",title:"Organizations as Cultures",topic:"Cultural models of organizations and management",assigned:true,color:"#f2a541",
+focus:"How do shared meanings, values and symbols create the reality of an organization?",
+intro:"The culture metaphor looks at an organization as a small society. Every group I have been part of has its own way of talking, its own stories and its own unwritten rules. Morgan's point is that culture is not something an organization has. It is how the people in it create shared meaning every day.",
+branches:{"blue": {"name": "Core ideas", "q": "How does shared meaning create an organization's reality?"}, "pink": {"name": "Culture in context", "q": "How does the society around an organization shape it?"}, "green": {"name": "Corporate culture", "q": "What makes one organization feel different from another?"}, "orange": {"name": "Enactment and sense-making", "q": "How do people create the reality they then respond to?"}},
+concepts:[
+["title","The Culture Metaphor of Organizations","Organizations seen as mini-societies built on shared meaning.","title","gray"],
+["orgcult","Organizational culture","The patterns of shared values, beliefs and meaning that shape how people act.","focus","blue"],
+["shared","Shared meaning and reality","People create the reality they live in through shared interpretations.","focus","blue"],
+["culdef","Shared values, beliefs, rituals and meanings that guide how people act","Definition of organizational culture.","def","gray"],
+["industrial","Industrial society","The culture of work shaped by industrialization: jobs, careers and organized time.","idea","pink"],
+["national","National cultures","Wider societies shape the way organizations work.","idea","pink"],
+["japan","Japanese organizations","Collective, family-like loyalty between the firm and its workers.","idea","pink"],
+["britain","British organizations","Long-standing class divisions between management and workers.","idea","pink"],
+["america","American organizations","Competitive individualism and a focus on winners and losers.","idea","pink"],
+["corp","Corporate culture","Each organization develops its own pattern of values, norms and beliefs.","idea","green"],
+["values","Shared values and norms","The beliefs about what matters and how things should be done.","idea","green"],
+["symbols","Symbols, rituals, stories and language","The visible signs through which culture is created and passed on.","idea","green"],
+["sub","Subcultures and countercultures","Groups inside an organization with different or opposing values.","idea","green"],
+["enact","Enactment of reality","People actively create the reality they then respond to.","idea","orange"],
+["weick","Karl Weick","Organizational theorist who described enactment and sense-making.","thinker","orange"],
+["sense","Sense-making","The ongoing process of interpreting events to make them meaningful.","idea","orange"],
+["artifacts","Rules, structure and strategy as culture","Formal systems carry meaning; they are cultural artifacts, not just tools.","idea","orange"],
+["envenact","Enacted environment","Organizations interpret and help create the environments they think they react to.","idea","orange"],
+["leaders","Leaders as managers of meaning","Leaders shape culture by framing what events mean and what matters.","idea","orange"]],
+links:[
+["title","is focused on","orgcult"],["title","is focused on","shared"],["orgcult","is defined as","culdef"],
+["orgcult","is shaped by","industrial"],["orgcult","is shaped by","national"],["national","for example","japan"],["national","for example","britain"],["national","for example","america"],
+["orgcult","appears as","corp"],["corp","features","values"],["corp","features","symbols"],["corp","features","sub"],
+["shared","is created through","enact"],["enact","was described by","weick"],["enact","works through","sense"],["enact","explains","artifacts"],["enact","explains","envenact"],["shared","is shaped by","leaders"],
+["symbols","express","shared","x"]],
+plus:["Shows the power of symbols and shared meaning in everyday organizational life.","Explains why real change means changing mindsets, not just structures.","Reframes rules, structure and strategy as carriers of meaning."],
+minus:["Can be used for ideological manipulation and control of employees.","Culture is far more holistic and harder to engineer than managers often hope."],
+reflect:["What ritual or story best captures your organization's culture? What does it tell new members?","Is there a subculture where you belong that pushes against the official culture?"]},
+
+{id:"politics",name:"Politics",title:"Organizations as Political Systems",topic:"Political models of organizations and management",assigned:true,color:"#ef6351",
+focus:"How do interests, conflict and power shape what actually happens in organizations?",
+intro:"The political metaphor treats an organization like a government. People come in with different interests, those interests run into each other, and power decides how it gets settled. Anyone who has served on a committee or run for something knows this one. Politics is not a sign that something is broken. It is part of every organization.",
+branches:{"blue": {"name": "Interests, conflict and power", "q": "What drives the politics inside an organization?"}, "pink": {"name": "Interests", "q": "What does each person want out of the situation?"}, "green": {"name": "Conflict", "q": "How do people handle it when interests collide?"}, "orange": {"name": "Sources of power", "q": "Where does power actually come from?"}, "purple": {"name": "Styles of government", "q": "Who rules, and how?"}, "teal": {"name": "Frames of reference", "q": "How do you read the politics you see?"}},
+concepts:[
+["title","The Political Metaphor of Organizations","Organizations seen as systems of government run through interests, conflict and power.","title","gray"],
+["interests","Interests","What people want and expect from their work and the organization.","focus","blue"],
+["conflict","Conflict","Arises whenever interests collide.","focus","blue"],
+["power","Power","The medium through which conflicts of interest are resolved.","focus","blue"],
+["intdef","The goals, values and expectations that push people to act a certain way","Definition of interests.","def","gray"],
+["task","Task interests","Interests tied to the job a person has to do.","idea","pink"],
+["career","Career interests","Interests in a person's own future and advancement.","idea","pink"],
+["extra","Extramural interests","Interests from life outside work: family, hobbies, values.","idea","pink"],
+["stake","Stakeholder analysis","Mapping who has an interest in an issue and how much power each has.","idea","pink"],
+["styles","Conflict management styles","Ways people deal with conflict.","idea","green"],
+["avoid","Avoiding","Staying out of the conflict.","idea","green"],
+["accom","Accommodating","Giving the other side what it wants.","idea","green"],
+["comprom","Compromising","Each side gives up something.","idea","green"],
+["compete","Competing","Pushing to win.","idea","green"],
+["collab","Collaborating","Working together for an outcome that meets both sides' interests.","idea","green"],
+["auth","Formal authority","Legitimate power that comes with a position.","idea","orange"],
+["scarce","Control of scarce resources","Power from controlling money, people, time or materials others need.","idea","orange"],
+["rulespow","Use of structure, rules and regulations","Using rules and structures to protect or advance interests.","idea","orange"],
+["decide","Control of decision processes","Shaping agendas, premises and procedures to steer outcomes.","idea","orange"],
+["know","Control of knowledge and information","Gatekeeping what others know.","idea","orange"],
+["bound","Control of boundaries","Managing the links between a unit and its environment.","idea","orange"],
+["uncert","Ability to cope with uncertainty","Those who solve critical problems gain influence.","idea","orange"],
+["allies","Alliances and networks","Informal relationships, coalitions and sponsors.","idea","orange"],
+["meaning","Symbolism and management of meaning","Shaping how others see situations through language, images and drama.","idea","orange"],
+["gender","Gender relations","Organizations often favor values and paths tied to one gender, shaping who gains power.","idea","orange"],
+["gov","Styles of government","Autocracy, bureaucracy, technocracy, codetermination, representative democracy and direct democracy.","idea","purple"],
+["frames","Frames of reference","Three ways of reading the politics of an organization.","idea","teal"],
+["unitary","Unitary","One team with common goals; conflict is a problem to remove.","idea","teal"],
+["pluralist","Pluralist","Many groups with different interests; conflict is normal and can be useful.","idea","teal"],
+["radical","Radical","Opposing class interests; conflict reflects deep divisions in society.","idea","teal"]],
+links:[
+["title","is focused on","interests"],["title","is focused on","conflict"],["title","is focused on","power"],["interests","is defined as","intdef"],
+["interests","include","task"],["interests","include","career"],["interests","include","extra"],["interests","are mapped with","stake"],
+["conflict","is managed through","styles"],["styles","include","avoid"],["styles","include","accom"],["styles","include","comprom"],["styles","include","compete"],["styles","include","collab"],
+["power","comes from","auth"],["power","comes from","scarce"],["power","comes from","rulespow"],["power","comes from","decide"],["power","comes from","know"],["power","comes from","bound"],["power","comes from","uncert"],["power","comes from","allies"],["power","comes from","meaning"],["power","comes from","gender"],
+["title","is run through","gov"],["title","is read through","frames"],["frames","include","unitary"],["frames","include","pluralist"],["frames","include","radical"],
+["interests","collide in","conflict","x"],["power","resolves","conflict","x"]],
+plus:["Shows that power and politics are a normal, central part of organizational life.","Reminds us that goals and rationality rest on people's interests."],
+minus:["Can make people more cynical and more political.","Can overstate individual power and underplay deeper social structures."],
+reflect:["For a current issue in your organization, list each stakeholder, their interest and their main source of power.","Which conflict style do you default to, and when has it backfired?"]},
+
+{id:"prison",name:"Psychic Prison",title:"Organizations as Psychic Prisons",topic:"Organizations and management as psychic prisons",assigned:true,color:"#a98bf0",
+focus:"How do organizations trap people in favored ways of thinking and unconscious patterns?",
+intro:"The psychic prison metaphor starts with Plato's cave. People can get so used to one way of seeing things that they mistake it for reality. Organizations do this too, and Morgan argues that some of what drives them sits below the surface, in anxiety, fear and the need for control.",
+branches:{"blue": {"name": "Core ideas", "q": "What traps people inside an organization's way of thinking?"}, "pink": {"name": "Favored ways of thinking", "q": "What keeps people from seeing other possibilities?"}, "green": {"name": "Freud and repression", "q": "How can the need for control reflect something deeper?"}, "orange": {"name": "Family, death and anxiety", "q": "What fears do organizations help people manage?"}, "purple": {"name": "Transitional objects and archetypes", "q": "Why do people hold on to the familiar?"}},
+concepts:[
+["title","The Psychic Prison Metaphor of Organizations","Organizations seen as traps built from ideas, beliefs and unconscious forces.","title","gray"],
+["traps","Favored ways of thinking","Comfortable mental habits that trap people in a limited view of reality.","focus","blue"],
+["uncon","The unconscious","Hidden desires and fears that shape organizational life without people realizing it.","focus","blue"],
+["trapdef","Ways of seeing that keep people from noticing other possibilities","Definition of a psychic prison.","def","gray"],
+["cave","Plato's allegory of the cave","Prisoners take shadows on a wall for reality and resist anyone who shows them otherwise.","idea","pink"],
+["success","Trap of success","What worked before becomes a blind spot when conditions change.","idea","pink"],
+["slack","Organizational slack","Comfort and extra resources that dull the sense of urgency.","idea","pink"],
+["groupthink","Groupthink","A cohesive group protects its illusions and silences dissent.","idea","pink"],
+["repress","Repressed sexuality","Organizations demand control of impulses; the drive for order can reflect repression.","idea","green"],
+["freud","Sigmund Freud","Founder of psychoanalysis.","thinker","green"],
+["taylorp","Taylor's compulsive personality","Taylor's own need for control mirrors the rigid control built into scientific management.","idea","green"],
+["patri","Patriarchal family","Organizations copy father-centered authority, encouraging dependency and obedience.","idea","orange"],
+["death","Death and immortality","Organizations help people deny mortality by building things that outlast them.","idea","orange"],
+["anxiety","Anxiety and defense mechanisms","Organizations defend against anxiety, often in ways that block change.","idea","orange"],
+["klein","Melanie Klein","Psychoanalyst who studied early defense mechanisms.","thinker","orange"],
+["defenses","Denial, splitting, projection, idealization, regression","Common defense mechanisms seen in groups and organizations.","idea","orange"],
+["teddy","Teddy bears (transitional objects)","People cling to familiar things and resist losing them in change.","idea","purple"],
+["winni","Donald Winnicott","Psychoanalyst who described transitional objects.","thinker","purple"],
+["arch","Archetypes","Shared unconscious patterns and images that shape organizations.","idea","purple"],
+["jung","Carl Jung","Psychiatrist who described archetypes and the collective unconscious.","thinker","purple"],
+["shadow","The shadow","The side of an organization it refuses to acknowledge.","idea","purple"]],
+links:[
+["title","is focused on","traps"],["title","is focused on","uncon"],["traps","is defined as","trapdef"],
+["traps","are illustrated by","cave"],["traps","include","success"],["traps","include","slack"],["traps","include","groupthink"],
+["uncon","shows up as","repress"],["uncon","shows up as","patri"],["uncon","shows up as","death"],["uncon","shows up as","anxiety"],["uncon","shows up as","teddy"],["uncon","shows up as","arch"],
+["repress","was described by","freud"],["repress","is reflected in","taylorp"],["anxiety","was studied by","klein"],["anxiety","is managed through","defenses"],["teddy","were described by","winni"],["arch","were described by","jung"],["arch","include","shadow"]],
+plus:["Brings hidden traps and the human side of control into the open.","Helps people break out of taken-for-granted ways of thinking."],
+minus:["Focuses on minds and can ignore the power structures that keep traps in place.","Its psychological interpretations can be speculative."],
+reflect:["What does your organization treat as obviously true that might be a shadow on the cave wall?","What is your organization's teddy bear, the thing people refuse to let go of?"]},
+
+{id:"domination",name:"Domination",title:"Organizations as Instruments of Domination",topic:"Domination and exploitation in organizations and management",assigned:true,color:"#e0607e",
+focus:"How can organizations serve the interests of some at the expense of others?",
+intro:"The domination metaphor is the hardest one to read because it looks at the ugly side of organizations. It asks who benefits, who pays the cost, and whether that harm is an accident or part of the design. Morgan covers the workplace itself and then scales it up to multinational corporations.",
+branches:{"blue": {"name": "Core ideas", "q": "How do organizations serve some people at the expense of others?"}, "pink": {"name": "How domination works", "q": "Why do people accept being dominated?"}, "green": {"name": "Exploitation at work", "q": "Who pays the cost of how work is organized?"}, "orange": {"name": "Multinational corporations", "q": "What happens when an organization is more powerful than a country?"}},
+concepts:[
+["title","The Domination Metaphor of Organizations","Organizations seen as instruments that some groups use to impose their will on others.","title","gray"],
+["dom","Domination","Some groups imposing their will on others through organizations.","focus","blue"],
+["exploit","Exploitation","Using people, communities and countries for the benefit of a few.","focus","blue"],
+["domdef","The use of organizations by some groups to impose their will on others","Definition of domination.","def","gray"],
+["weber","Max Weber","Sociologist who explained how domination becomes accepted as legitimate authority.","thinker","pink"],
+["charis","Charismatic authority","Power accepted because of a leader's personal qualities.","idea","pink"],
+["trad","Traditional authority","Power accepted because it has always been that way.","idea","pink"],
+["rl","Rational-legal authority","Power accepted because of rules and position.","idea","pink"],
+["michels","Robert Michels","Sociologist who studied power in democratic organizations.","thinker","pink"],
+["oligarchy","Iron law of oligarchy","Even democratic organizations end up controlled by a small elite.","idea","pink"],
+["marx","Karl Marx","Philosopher and economist who analyzed class and exploitation.","thinker","pink"],
+["surplus","Surplus value","Owners profit from the value workers create beyond what they are paid.","idea","pink"],
+["hazard","Work hazards and occupational disease","Dangerous conditions and exposure that injure and sicken workers.","idea","green"],
+["accid","Industrial accidents","Harm that follows when safety is traded for output.","idea","green"],
+["stress","Workaholism and social and mental stress","Pressure to give everything to the job damages health, family and community.","idea","green"],
+["labor","Dual labor market","Work split into secure, well-paid jobs and insecure, low-paid jobs.","idea","green"],
+["primary","Primary labor market","Secure, well-paid jobs with careers.","idea","green"],
+["secondary","Secondary labor market","Insecure, low-paid jobs, often split along class, race and gender.","idea","green"],
+["radorg","The radicalized organization","Control strategies divide workers and fuel deep conflict between groups.","idea","green"],
+["mnc","Multinational corporations","Global firms with economic power greater than many countries.","idea","orange"],
+["transfer","Transfer pricing","Moving profits between countries to avoid taxes.","idea","orange"],
+["playing","Playing countries against each other","Using the threat of moving to win concessions.","idea","orange"],
+["export","Exporting hazards","Moving dangerous work to places with weaker protections.","idea","orange"],
+["bhopal","Bhopal disaster (Union Carbide, 1984)","A gas leak in India that killed thousands, an example of hazards falling on a host community.","idea","orange"]],
+links:[
+["title","is focused on","dom"],["title","is focused on","exploit"],["dom","is defined as","domdef"],
+["dom","is explained by","weber"],["dom","is explained by","michels"],["dom","is explained by","marx"],
+["weber","identified","charis"],["weber","identified","trad"],["weber","identified","rl"],["michels","identified","oligarchy"],["marx","identified","surplus"],
+["exploit","includes","hazard"],["exploit","includes","accid"],["exploit","includes","stress"],["exploit","includes","labor"],["exploit","includes","radorg"],
+["labor","divides workers into","primary"],["labor","divides workers into","secondary"],
+["exploit","extends globally through","mnc"],["mnc","use","transfer"],["mnc","use","playing"],["mnc","use","export"],["export","led to","bhopal"],
+["dom","results in","exploit","x"]],
+plus:["Shows that harm can be built into how organizations work, not just accidents.","Gives voice to the people and communities who carry the costs."],
+minus:["Can cast all organizations as evil.","Can overlook shared interests and the good organizations do."],
+reflect:["Who benefits most from how your organization is run, and who carries the costs?","Where in your organization might a small group hold power in practice, even if it is officially democratic?"]}
+];
+const PHRASES=["is focused on","is defined as","influenced","developed","identified","features","includes","part of","based on","results in","leads to","is explained by","was described by","for example","produces","requires","is shaped by","explains"];
+const PALETTE={blue:"#5bc0f0",pink:"#f4a3c9",green:"#a9cc52",orange:"#f2a54a",purple:"#c3a7f2",teal:"#6fd1c0",yellow:"#f2d46b",gray:"#e9edf0"};
+
+</script>
+<script>
+/* Review questions from Professor Schultz's MGMT 400 Quizlet sets (fall 2026). [front, back] */
+const QUIZ={
+machine:[["What is the mechanistic metaphor?","It's the metaphor that views organizations as routine and bureaucratic. (pg 12-13)"],["What is division of labor?","A major change in the design of work that seeks to increase organizational efficiency through increasing specialization of tasks. (pg 16-17)"],["Who was Frederick the Great?","He was the leader of Prussia who transformed his army through standardization of training and ranks and mechanization. (pg 16)"],["What is the 20th century?","This was the century when mechanized organizational practices developed into a comprehensive theory of organizations and management. (pg 17)"],["What is Classical Management Theory?","This set of ideas looked at applying bureaucratic methods of the design of the total organization. (pg 18)"],["Who was Max Weber?","This classical management theorist was concerned that bureaucratic approaches to organizing would routinize and mechanize all aspects of human life. (pg. 18)"],["Who was Max Weber?","This German sociologist first observed that bureaucracy routinizes management of people just like machines routinize production. (pg 17)"],["What is the unity of command?","An employee should only receive orders from one superior. (pg 19)"],["Who was Frederick Taylor","This American engineer developed the principles of Scientific Management.(pg 22-23)"],["What is Scientific Management?","The approach to management that emphasizes a highly national and systematic approach to the design of work. (pg 23)"],["What is Scientific Management?","In this approach to designing organizations, all \"thinking\" about organizational design is done by management specialists, and the \"doing\" is done by workers. It separates planning and design from the execution of work. (pg 23-26)"],["Who was Henri Fayol?","This French engineer created generalizable principles of management for coordinating, controlling, organizing, planning, and leading organizations."],["What did Adam Smith observe was the major reason for productivity increases in society?","The division of labor."],["The adherents of Scientific Management claimed that decisions about organizations and job design should be based on...","Precise procedures developed from a careful study of the workplace."],["Mechanistic management approaches work best with what type of environment?","Stable and predictable."],["Max Weber studied this type of organizational form.","Bureaucracy."],["For each position in the chain of command, responsibility must be balanced with...","Authority to command resources and given orders."],["This is one of the problems of the mechanistic approach to organizations.","Potential to dehumanize workers"],["Managers should design the span of control with this in mind.","The number of people reporting to one superior does not create problems of coordination."],["These are some of the most important of the principles of bureaucratic organization.","There should be clearly defined patterns of authority with the organization's hierarchy and use of formal rules and procedures."],["In contrast to Scientific Management which looked at the management of individual jobs, Classical Management theorists focused on...","The design of the total organization."],["What are line roles?","Jobs with authority and responsibility for achieving the major goals of an organization."],["What are staff roles?","Jobs that provide specialty, supporting, or advisory functions in an organization."],["Scientific Management suggests this relationship between workers and management.","Managers should do all the thinking relating to the planning and design of work, while workers are left to implement."]],
+organism:[["What is the Organic Metaphor? (p 33-34)","This metaphor focuses attention on issues of organizational survival, relations with the environment, needs, and open systems and subsystems."],["What is the Organic Metaphor? (p 35)","This metaphor focuses on organizational survival rather than efficiency or adaptation."],["What are the Hawthorne Studies (p 35-36)","This series of studies began the focus of managers and researchers on the motivation of workers and the social environment within organizations, rather than just the technical problems within organizations."],["What is the Maslow's Hierarchy of Needs? (p 35-38)","This theory suggests that organization members can be motivated in ways that increase involvement and commitment to the organization without paying them more money."],["What are ego needs? (p 37)","These needs in Maslow's Hierarchy focus on satisfying desires for respect by others, autonomy, and achievement on the job."],["What are physiological needs? (p 37)","These needs in Maslow's Hierarchy focus on satisfying desires for wages and safe working conditions."],["What are sociotechnical systems? (p 36-37)","These types of systems interdependent and inseparable social and technical features of work."],["What are open systems? (p 38-42)","These types of systems focus on three concerns: the environment in which the organization operates, interrelated subsystems, and achieving alignment or fit between systems and subsystems. (p 40)"],["What is homeostasis? (p 40)","The process in which negative feedback in a system causes reactions which minimize deviations and brings the system back into control or within normal operating limits."],["What is requisite variety? (p 41)","This principle of systems says that the internal subsystems of an organization must be as diverse and complex as the environment in which it operates."],["What is differentiation? (p 40-41)","The level of division of labor or functional specialization within an organization."],["What is contingency theory? (p 42-43)","The management theory that says that different environments might require different types of organizational structures and subsystems."],["What is contingency theory? (p 42-43)","The theory that says that managers should design their organizations and work toward achieving alignment or fit with the environment."],["What is mechanistic and organic? (p 42-49)","Burns and Stalker said that different environments might demand aspects of these two general types of organization."],["What is environmental uncertainty?","Complexity, dynamism, and richness are elements of this phenomenon."],["What is organic? (p 42-49)","Burns and Stalker argued that organizations facing a high level of environmental uncertainly should adopt this type of organization design."],["Who were Lawrence and Lorsch? (P 48-49)","These two researchers found that different departments within an organization may require different levels of differentiation."],["What were differentiation and integration? (p 48-49)","Lawrence and Lorsch found that as environmental uncertainty increases, these two features of organizational design also increase."],["What are species? (p 49-50)","Henry Mintzberg identified five of these of organizations."],["What are professional bureaucracies? (p 50)","This species of organization features a flat hierarchy with decentralized decision making, where control is achieved through professional training and norms of behavior."],["What are adhocracies? (p 50-51)","This species of organization is temporary by design, and features project teams that perform a specific task and then disappear."],["What are matrix organizations? (p 51-53)","This species of organization features a combination of a project team structure and a bureaucratic structure."],["What is population ecology? (P 59-60)","This theory of organizations focuses on how the environment \"selects\" organizations rather than how organizations \"adapt\" to the environment."],["What is population ecology? (p 59-61)","This theory of organizations focuses on the competition over resource niches among organizations."],["What is organizational ecology? (p 62-63)","This theory of organizations claims that we should look at how organizations collaborate as well as compete within the environment."]],
+brain:[["Herbert Simon's term for the idea that organizations settle for 'good enough' decisions due to limited information and cognitive abilities.","Bounded rationality."],["The decision-making approach pioneered by Herbert Simon views organizations as institutionalized brains that _____, routinize, and bound decision-making.","fragment"],["A major criticism of early decision-making views is their overemphasis on rational, analytical approaches, often described as a '_____-brain bias.'","left"],["A '_____' is an organization that uses information technology to link knowledge workers and operators in remote locations, dissolving physical constraints.","virtual organization"],["What manufacturing system, where components are delivered just before needed, transforms discrete organizations into integrated systems of intelligence?","Just-in-time (JIT)."],["The interdisciplinary science focusing on information, communication, and control, coined by Norbert Wiener.","Cybernetics."],["According to cybernetics, the ability of a system to self-regulate depends on processes of information exchange involving _____.","negative feedback"],["First of four key principles of cybernetic learning.","Systems must have the capacity to sense, monitor, and scan significant aspects of their environment."],["Second of four key principles of cybernetic learning.","They must be able to relate this information to the operating norms that guide system behavior."],["Third of four key principles of cybernetic learning.","They must be able to detect significant deviations from these norms."],["Fourth of four key principles of cybernetic learning.","They must be able to initiate corrective action when discrepancies are detected."],["Term for a simple form of learning where a system detects and corrects deviations from predetermined norms, without questioning the norms themselves.","Single-loop learning."],["Term for the ability of a system to detect and correct errors in its operating norms, thus questioning and influencing the standards that guide its operations.","Double-loop learning."],["The self-questioning ability that underpins systems able to learn to learn is characteristic of which type of learning?","Double-loop learning."],["When people feel threatened, they often engage in '_____' to protect themselves, which obstructs learning.","defensive routines"],["One guideline for learning organizations is to develop an ability to question, challenge, and change operating _____ and assumptions.","norms"],["According to Donald Schon, double-loop learning depends on the art of _____, which is crucial for self-reflective practice.","framing and reframing"],["Japanese decision-making process where a policy document is circulated for amendment and approval until an agreed-on position emerges.","Ringi."],["Cybernetics suggests that effective management depends on selecting the _____ that are to be placed on behavior, creating a space for self-organization.","limits"],["The metaphor that invites us to think of systems where qualities of the whole are enfolded in all the parts.","Hologram."],["First principle of holographic design.","Build the 'whole' into the 'parts'."],["What is one way to build the 'whole' into the 'parts' of an organization, creating a form of corporate 'DNA'?","Through shared visions, values, and culture."],["Spinning off new units once a factory reaches a certain size is an example of what design principle?","Holographic reproduction (or building the 'whole' into the 'parts')."],["In holographic design, what is the term for having teams where every member is multiskilled and can perform various tasks needed to produce the whole product?","Holistic teams with diversified roles."],["Second principle of holographic design.","The importance of redundancy."],["Neuroscientist Karl Lashley's discovery that memory is distributed rather than localized supports which principle of holographic design?","The importance of redundancy."],["Design method where extra functions are added to each operating part, so each part can engage in a range of functions.","Redundancy of functions."],["Design method where spare parts are added to a system, which only come into operation when things go wrong.","Redundancy of parts."],["Which form of redundancy (parts or functions) creates greater flexibility and capacity for self-organization?","Redundancy of functions."],["Third principle of holographic design.","Requisite variety."],["The principle of requisite variety states that the internal complexity of a self-regulating system must match the _____ of its environment.","complexity"],["According to the principle of requisite variety, where should redundancy (variety) be built into a system?","Where it is directly needed, at the boundary between organizational units and their environments."],["Fourth principle of holographic design.","Minimum specs (minimum critical specification)."],["The principle of minimum specs suggests that managers should define no more than is _____ necessary to allow a system to be self-designing.","absolutely"],["How does the principle of 'minimum specs' preserve capacities for self-organization?","It avoids the erosion of self-organization caused by overly detailed bureaucratic principles and mind-sets."],["Fifth principle of holographic design.","Learning to learn."],["The principle of 'learning to learn' emphasizes the need for a capacity for _____ learning to allow operating norms to change with the environment.","double-loop"],["What kind of systems are organizations that fragment, routinize, and bound decision-making processes to make them manageable?","Information processing brains."],["Herbert Simon argued that because members have limited information processing abilities, organizations can never be perfectly _____.","rational"],["What theory suggests that intuitive managers learn to recognize clusters or chunks of information and act based on pattern recognition?","A theory of information processing skills."],["The evolution of the _____ offers a perfect example of design problems in complex, open-ended systems that cannot be predesigned.","Internet"],["Instead of specifying goals, cybernetics suggests defining '_____' that create a space for learning and innovation.","points of reference"],["Autonomous work teams that absorb functions like planning, quality control, and hiring exemplify which principle of holographic design?","Building the 'whole' into the 'parts'."],["According to Ashby's Law, what must a system's internal diversity be to cope with environmental diversity?","It must be at least as great as the diversity of the environment it is attempting to control (requisite variety)."],["A limitation of the brain metaphor is that it faces a problem of _____, as it involves brains looking at brains.","self-reference"],["What crucial organizational reality can be overlooked by focusing solely on learning and self-organization as described by the brain metaphor?","The realities of power and control."]],
+culture:[["What is \"industrial society\" or \"organizational society\"?","Modern culture is dominated by large organizations, division of labor, and a move away from traditional societies."],["Culture as rule following refers to this.","Organization members adhere to social norms and unwritten customs"],["What kind of culture contains conflicts and tensions between groups?","Fragmented"],["What kind of culture features broad agreement on values and norms?","Unified"],["For many of the theories in the Culture metaphor, the primary concern is with...","How organizations emerge out of shared meanings and values of members."],["Where can culture be observed in organizations?","Patterns of interactions between members, language used, topics of conversation, rituals and ceremonies, symbols, and stories."],["Culture is...","A process of reality construction where people share situations in distinctive ways"],["From a culture metaphor perspective, structure results from...","The values and norms of modern industrial life"],["The enactment view of culture emphasizes...","Organization members are active participants in the construction of culture"],["Who is Emile Durkheim?","This sociologist believed that the rise of formal organizations in society resulted in a disintegration of traditional forms of social order."],["What is a \"corporate culture\"?","The distinctive pattern of culture within an organization."],["What are subcultures?","Smaller cultures within a larger culture"],["What are countercultures?","Groups that push back against dominant values of a larger culture."],["Values are...","Deeply held beliefs about what is important in a group"],["What are symbols?","Elements of a culture and represent important values"],["Rituals are:","Activities in a culture that reinforce its values"]],
+politics:[["Political Metaphor","Views organizations as arenas of competing interests, power, and conflict where people negotiate to get things done."],["Key Variables of the Political Metaphor","Interest, conflict, and power."],["Technocracy","Rule by experts. Authority comes from specialized knowledge and problem-solving ability."],["Co-determination","Shared rule between opposing parties or groups to manage mutual interests."],["Autocracy","Rule by one person or small group with concentrated power at the top."],["Interests","Preferences or desires people and groups have for goals, values, and behaviors."],["Task Interests","Work-related concerns about achieving goals, resources, and autonomy."],["Career Interests","Interests linked to personal advancement and long-term aspirations."],["Conflict","The clash of differing interests among individuals or groups."],["Power","The capacity to get things done, even when others resist."],["Control of Decision Processes","Power gained by influencing what issues are decided, how, and by whom."],["Control of Boundaries","Power gained by managing the flow of people, resources, or information between groups."],["Structural Factors that Define the Stage of Action","Deep power structures shaped by economics, race, class, and institutional rules that set the limits of action."],["Unitary Frame of Politics","Belief that everyone shares common goals; conflict is abnormal and power sits at the top."],["Radical Frame of Politics","View that interests are unequal and conflict reflects deeper social or economic divisions."],["Pluralist Frame of Politics","Sees organizations as made up of diverse interests where conflict is normal but manageable through negotiation and compromise."],["Stakeholders","Individuals or groups that have an interest in the organization's success and survival."],["Accommodating Conflict Style","Yielding to the other side's interests to maintain harmony; low assertiveness, high cooperation."],["Competing Conflict Style","Pursuing one's own interests at the expense of others; high assertiveness, low cooperation."],["Collaboration Conflict Style","Working together to find win-win solutions that meet both parties' core interests."],["Avoiding Conflict Style","Delaying or sidestepping an issue when stakes are low or emotions are high."],["Compromise Conflict Style","Finding middle ground where each side gives up something to reach a quick solution."],["Control of Knowledge and Information","Power gained by possessing or restricting valuable expertise or data."],["Symbolism and Management of Meaning","Using stories, rituals, and language to shape how others interpret events and decisions."],["Coalition Building","Forming alliances and trading support among groups to advance shared interests or agendas."]],
+prison:[["What is the \"Allegory of the Cave\"?","The story that describes the relationship between illusion, reality, and knowledge. (p. 207-208)"],["What is the view of \"organizations, death, and immortality\"?","Many facets of organizational culture are meant to create the illusion that we are more powerful than we actually are. (p. 220)"],["What is meant by an organizational \"teddy bear\"?","These are transitional objects that are perceived as expressions of our individual identity, carried into adulthood."],["What are archetypes?","Proposed by Carl Jung, these are patterns of thought and experience that provide structure to how we perceive reality. (p. 230-231)"],["What is the \"shadow\"?","Proposed by Carl Jung, this refers to unconscious and unrecognized drives and desires, that stands in opposition to conscious and rational aspects of an individual. (p. 231)"],["What is \"unity in opposites\"?","Proposed by Carl Jung, this concept claims that individuals both perceive and judge reality in opposing ways, and these opposing ways should be recognized and brought together to fully develop one's potential. (p. 232)"],["What is the focus of the Psychic Prison Metaphor?","Identifying the habitual and pathological constraints arising from our unconscious thinking and emotions."],["Who is Sigmund Freud?","He proposed that culture and society promote the repression of physical urges and instincts. (p. 216)"],["Who is Frederick Taylor?","His theory of organizations was the result of his preoccupation with childhood concerns about discipline and controlling himself. (p. 213-214)"],["What is repression?","This is the pushing down of unwanted impulses into the unconsciousness. (p. 215)"],["What is denial?","This is the refusal to acknowledge reality because it is too threatening or arguing against something anxiety-provoking by saying it doesn't exist. (p. 215)"],["What is displacement?","This is the shifting of impulses aroused by one thing to a safer or more acceptable target. (p. 215)"],["What is the view of \"organizations and the patriarchal family\"?","Organizations are unconscious extensions of male-dominated family relations. (p. 219)"],["What is meant by Klein's \"good breast\" and \"bad breast\"?","This is the process in early childhood where positive and negative aspects of experience are split. (p. 221-222)"],["What did Wilfred Bion argue?","Groups often regress to childhood patterns of behavior to protect themselves from uncomfortable elements of the real world. (p. 222-223)"],["What is one of the lessons of the \"Allegory of the Cave\"?","Our unconscious perceptions of reality can make us resist viewing the world differently. (p. 208-211)"],["What is groupthink?","When assumptions about group consensus cloud group decision-making processes. (p. 211)"],["Who is Sigmund Freud?","He proposed that the unconscious is created as humans repress their innermost desires and private thoughts. (p. 212)"],["What is the Icarus Paradox?","This view suggests that an organization's strengths can become weaknesses over time that lead its downfall. (p. 209)"],["What is sublimation?","This is the transformation of negative feelings into socially acceptable forms. (p. 215)"],["Who is Michel Foucault?","This person proposed that mastery and control over the body and sexual behavior is fundamental to control over social and political life. (p. 216-217)"],["What is the view of \"organizations and the patriarchal family\"?","This is the view of organizations that hierarchical relationships are based on the dependency developed in parent-child relationships. (p. 218-219)"],["What is Bion's dependency concept?","This is when a group's attention is split from its problems and becomes projected on to an individual. (p. 223)"],["What is the Icarus Paradox?","This view suggests that past successes can trap an organization in a pathological pattern of behavior into the future. (p. 209)"],["What is the view of \"organizations, death, and immortality\"?","Individuals are motivated by the unconscious denial and fear of the reality of death. (p. 219-220)"],["What is groupthink?","This is the process used to explain the decision-making process among President Kennedy and his advisors during the Bay of Pigs. (p. 211)"],["What is reaction formation?","This is the conversion of unwanted feelings or actions into their opposites. (p. 215)"]],
+domination:[["Domination Metaphor","Views organization as a process where individuals or groups impose their will on others, often leading to exploitation."],["Historical Domination Example","The construction of the Egyptian pyramids, which used the labor of thousands to serve a privileged elite."],["Weber's main concern","To understand how different societies and epochs are characterized by different forms of social domination."],["Weber's Three Types","Charismatic, traditional, and rational-legal domination."],["Charismatic Domination","Rule legitimized by a leader's exceptional personal qualities and the faith followers vest in them."],["Traditional Domination","Rule legitimized by inherited status or custom, where obedience is owed to the person holding a traditional position."],["Rational-Legal Domination","Rule legitimized by a system of laws and procedures, where obedience is owed to the authority of an office."],["Bureaucracy as 'iron cage'","Weber's view that bureaucracy, while rational, threatens human freedom by trapping individuals in an impersonal system of control."],["Michels's 'Iron Law'","The 'iron law of oligarchy,' which states that all organizations, even democratic ones, inevitably become ruled by a small elite."],["Marxist view of organization","Sees organization as a mode of class-based domination used to extract surplus value from labor for capital accumulation."],["Willy Loman metaphor","From 'Death of a Salesman,' it represents how organizations exploit employees and then discard them like an 'empty orange peel' when no longer useful."],["Class-based organization","A structure where one social group imposes itself on another, reflected in the owner, manager, and worker distinctions."],["Effect of Industrial Revolution","It transformed self-employed artisans into a wage-earning class dependent on factory production for their livelihood."],["Wage labor created _____.","Modern management, due to the need to control and ensure the efficiency of labor time for profit."],["Deskilling of work","The process where skilled workers are replaced by cheaper, unskilled workers performing increasingly standardized jobs."],["Homogenization of labor","A consequence of deskilling, where the labor market becomes filled with interchangeable, low-skilled workers."],["Marx on working conditions","He argued that capital, 'vampire-like,' takes no account of workers' health or length of life unless forced to by society."],["'Safety when convenient'","Describes the reality in some firms where economic cost and convenience often override the official 'safety first' policy."],["Asbestos industry case","An example of an industry systematically overlooking known, severe health risks for decades in the interest of profitability."],["Workaholism and Stress","Hazards, such as coronary disease and ulcers, that are more likely to affect employees in the 'primary' labor market."],["Radical frame of reference","Views organizations as having deep-rooted, irreconcilable divisions between the interests of capital and labor."],["Radicalized organizations","Organizations where class divisions are sharp and reinforced daily, leading to a battleground atmosphere between management and labor."],["MNCs' economic scale","The annual sales of the largest multinational corporations (MNCs) often exceed the Gross National Income (GNI) of many nations."],["The 'visible hand'","Alfred Chandler's term for how management in large corporations has replaced the 'invisible hand' of the competitive market."],["MNCs and accountability","They are often described as being like sovereign states that are not accountable to anyone but themselves."],["MNC control of subsidiaries","Operations in foreign countries are often tightly controlled by headquarters, making local executives function like branch managers."],["Exploitation of Third World","Critics argue MNCs act as modern plunderers, exploiting natural resources and local populations for their own ends."],["MNC impact on commodities","A few global companies control most trade, which has driven down real commodity export values for Third World producers."],["MNCs and cash crops","Encouraging crops for export often displaces local food production, leading to poverty as people become dependent on wages to buy expensive food."],["MNCs and wage labor","They are criticized for using Third World populations as 'wage slaves' who work long hours for extremely low pay."],["MNC capital extraction","By raising capital locally and repatriating profits, MNCs can cause a net outflow of capital from the host nation."],["MNCs and technology","Critics argue they retain control of technology, preventing host countries from developing independent industrial capabilities."],["Inappropriate products","A criticism of MNCs for marketing products in the Third World that are unsuitable, create health problems, or foster dependency."],["Domination by default","The idea that exploitation is an unintended consequence of rational actions aimed at profitability, rather than a conscious design."],["Strength of domination metaphor","It forces recognition that domination may be intrinsic to how we organize, not just an unintended side effect."],["Theory for the exploited","A potential use of the domination metaphor to critique organizations and advocate for social change from the perspective of disadvantaged groups."],["Limitation of domination metaphor","It can be criticized for being overly ideological or for blinding us to the possibility of non-dominating forms of organization."],["Legitimized domination","Weber's term for when a ruler's power is perceived as a right by those who are ruled."],["Primary labor market","Consists of jobs with relatively high wages, good working conditions, stability, and opportunities for advancement."],["Secondary labor market","Consists of jobs with low wages, poor working conditions, high turnover, and little chance of advancement."],["Segmentation of labor markets","Management's strategy of dividing the labor market into distinct sub-markets to maintain control."],["Corporate 'downsizing'","The reduction of a company's workforce, often cited as an example of modern corporate exploitation where loyalty is not reciprocated."],["German codetermination","A system of joint labor-management decision-making intended to integrate the interests of capital and labor."],["Canada's FIRA","The Foreign Investment Review Agency, an attempt to codify rules for multinational behavior to protect national interests."],["Transfer pricing","An accounting practice where MNCs set artificial prices for internal transactions to shift profits and minimize taxes."],["Union power has declined due to _____.","Automation and the relocation of manufacturing to lower-wage, non-unionized countries."],["Systemic nature of hazards","The idea that many accidents are built into a plant's structure or processes, making worker welfare secondary to productivity."],["Radical theory counters _____.","Conventional theories that are seen as reinforcing the vested interests of the status quo."]]
+};
+
+</script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD=Object.fromEntries(WORLDS.map(w=>[w.id,w]));
+const view=$('#view');
+const GL={title:'Map title',focus:'Focus concept',def:'Definition',core:'Central idea',idea:'Concept',thinker:'Thinker',example:'Example',user:'Your concept'};
+const GROUPS=['title','focus','def','core','idea','thinker','example','user'];
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hide'),2600)}
+
+/* ---------- storage: account (db) when available, this device otherwise ---------- */
+const LS={get(k){try{return JSON.parse(localStorage.getItem('7i:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('7i:'+k,JSON.stringify(v))}catch(e){}}};
+const cache={};
+let db=null,uid=null;
+const timers={};
+function get(k){if(!(k in cache))cache[k]=LS.get(k);return cache[k]}
+function put(k,v){v.t=Date.now();cache[k]=v;LS.set(k,v);if(SHEET&&sess)sheetSave(k,v);else if(db&&uid){clearTimeout(timers[k]);timers[k]=setTimeout(()=>cloudPut(k,v),900)}}
+async function cloudPut(k,v){try{await db.doc('data/users/'+uid+'/'+k).set(JSON.parse(JSON.stringify(v)))}catch(e){$('#sync').classList.remove('on');$('#sync').title='Saved on this device'}}
+const val=r=>r&&typeof r.data==='function'?r.data():r;
+const KEYS=()=>['profile',...WORLDS.flatMap(w=>['map-'+w.id,'notes-'+w.id,'prog-'+w.id])];
+let config={ref:'after'};
+const UNLOCK=70;
+function refAvail(w){if(config.ref==='open')return true;if(config.ref!=='after')return false;const m=get('map-'+w.id);return !!(m&&m.nodes&&m.nodes.length&&check(m,w).score>=UNLOCK)}
+let userNs=null,isInstructor=false,canWrite=true,myName='';
+const SHEET=(window.STUDIO_CONFIG||{}).apiUrl||'';const MS=(window.STUDIO_CONFIG||{}).backend==='microsoft';
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const xlDate=v=>{if(v==null||v==='')return null;if(typeof v==='number'||/^\d+(\.\d+)?$/.test(String(v)))return new Date(Math.round((Number(v)-25569)*864e5));const d=new Date(v);return isNaN(d)?null:d};
+const ymd=d=>d?d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'):'';
+function normLoad(r){if(!MS||!r||!r.ok)return r;const rows=x=>Array.isArray(x)?x:(x&&x.value)||[];const saves={},fb={},due={},set={};
+ rows(r.saves).forEach(x=>{if(x.Key)saves[x.Key]=x.Data});
+ rows(r.feedback).forEach(x=>{const w=WORLDS.find(w=>w.name.toLowerCase()===String(x.Metaphor||'').trim().toLowerCase());if(w&&String(x.Feedback||'').trim())fb[w.id]={text:String(x.Feedback),t:(xlDate(x['Last changed'])||new Date(0)).getTime()}});
+ rows(r.due).forEach(x=>{const w=WORLDS.find(w=>w.name.toLowerCase()===String(x.Metaphor||'').trim().toLowerCase());const d=xlDate(x['Due date']);if(w&&d)due[w.id]=ymd(d)});
+ rows(r.settings).forEach(x=>{set[String(x.Setting||'').trim().toLowerCase()]=String(x.Value||'').trim()});
+ return{ok:true,name:r.name,role:r.role,saves,feedback:fb,due,settings:{ref:set['reference maps']||'after'}}}let sess=SHEET?LS.get('sess'):null,pendingEv=[];
+async function api(action,data){data=Object.assign({},data||{});data.when=new Date().toLocaleString([], {year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});if(MS&&data.pin!=null){data.pinHash=await sha(String(data.email||'').trim().toLowerCase()+':'+data.pin);delete data.pin;if(data.email)data.email=String(data.email).trim().toLowerCase()}
+ if(MS&&action==='save')data.id=(sess&&sess.email)+'|'+data.key;
+ const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),45000);
+ try{const r=await fetch(SHEET,{method:'POST',redirect:'follow',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...(data||{}),email:(data&&data.email)||(sess&&sess.email),token:sess&&sess.token}),signal:ctl.signal});clearTimeout(t);let j=await r.json();if(j&&j.needSignIn){LS.set('sess',null);sess=null}if(action==='load')j=normLoad(j);return j}
+ catch(e){clearTimeout(t);return{ok:false,offline:true,error:'Could not reach the class sheet. Check your connection and try again.'}}}
+const sheetQ={};let sheetT=null;
+function sheetSave(k,v){sheetQ[k]=v;clearTimeout(sheetT);sheetT=setTimeout(flushSaves,1500)}
+async function flushSaves(){const ks=Object.keys(sheetQ);for(const k of ks){const v=sheetQ[k];delete sheetQ[k];const data=JSON.stringify(v);if(MS&&data.length>32000){toast('This map is too big to save to the class workbook. It is still saved on this device.');continue}await api('save',{key:k,data})}}
+async function initSheet(){
+ if(!sess)return false;const res=await api('load');if(!res||!res.ok)return false;
+ myName=res.name||sess.name||'';isInstructor=res.role==='staff';
+ for(const k of KEYS()){const raw=(res.saves||{})[k];let r=null;try{r=raw?JSON.parse(raw):null}catch(e){}const loc=get(k);
+  if(r&&(!loc||(r.t||0)>(loc.t||0))){cache[k]=r;LS.set(k,r)}else if(loc&&(!r||(loc.t||0)>(r.t||0)))sheetSave(k,loc)}
+ config={ref:(res.settings||{}).ref||'after',due:res.due||{}};feedback=res.feedback||{};
+ try{act=(res.saves||{}).__act?JSON.parse(res.saves.__act):null}catch(e){act=null}
+ if(!act||typeof act!=='object')act={first:Date.now(),visits:0,mins:0,worlds:{},log:[],maps:{}};
+ act.worlds=act.worlds||{};act.log=act.log||[];act.maps={};act.visits=(act.visits||0)+1;act.last=Date.now();
+ $('#sync').classList.add('on');$('#sync').title='Signed in as '+(myName||sess.email)+'. Your work saves to the class sheet.';
+ return true}
+async function initCloud(){
+ if(SHEET)return initSheet();
+ try{
+  if(!window.claude||!window.claude.use)return false;
+  const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+  if(!d||!u)return false;
+  const id=await u.id();if(!id)return false;
+  db=d;uid=id;userNs=u;
+  try{isInstructor=!!(await u.canEdit())}catch(e){}
+  try{const cw=await u.can('data.write');canWrite=cw!==false}catch(e){}
+  try{const ps=await u.profiles([id]);myName=(ps&&ps[id]&&ps[id].name)||''}catch(e){}
+  try{const c=val(await d.doc('config/course').get());if(c&&c.ref)config={ref:c.ref,due:c.due||{}}}catch(e){}
+  $('#sync').classList.add('on');$('#sync').title='Signed in. Your work saves to your account.';
+  await Promise.all(KEYS().map(async k=>{try{const r=val(await db.doc('data/users/'+uid+'/'+k).get());const loc=get(k);
+   if(r&&(!loc||(r.t||0)>(loc.t||0))){cache[k]=r;LS.set(k,r)}
+   else if(loc&&(!r||(loc.t||0)>(r.t||0)))cloudPut(k,loc)}catch(e){}}));
+  await loadAct();await loadFeedback();
+  return true;
+ }catch(e){return false}
+}
+async function saveConfig(c){const old=config;
+ if(SHEET){if(!isInstructor){toast('Only your professor can change this');return}const due={};WORLDS.forEach(w=>{due[w.name]=(c.due||{})[w.id]||''});toast('Saving...');const r=await api('setconfig',{ref:c.ref,due});if(r&&r.ok){config=c;toast('Saved for all students')}else{toast((r&&r.error)||'Could not save. Try again.');hub()}return}
+ if(!db){toast('Sign in as the course owner to change this setting');hub();return}
+ try{await db.doc('config/course').set(c);config=c;toast('Saved for all students')}catch(e){config=old;toast('Only the course owner can change this setting');hub()}}
+
+/* ---------- activity tracking (what the instructor sees) ---------- */
+let act=null,actT=null,curWorld=null,lastMapLog=0;
+async function loadAct(){
+ try{act=val(await db.doc('activity/'+uid).get())}catch(e){act=null}
+ if(!act||typeof act!=='object')act={first:Date.now(),visits:0,mins:0,worlds:{},log:[],maps:{}};
+ act.worlds=act.worlds||{};act.log=act.log||[];act.maps=act.maps||{};
+ act.visits=(act.visits||0)+1;act.last=Date.now();act.log.unshift({t:Date.now(),e:'Signed in'});act.log=act.log.slice(0,40);pushAct(true);
+}
+function W(id){return act.worlds[id]=act.worlds[id]||{learn:0,map:0,test:0,seen:[],mins:0,strength:0,nodes:0,links:0,reviews:0,issues:null,quizzes:0,best:0,of:0,exports:0}}
+function pushAct(now){if(SHEET){if(!act||!sess)return;clearTimeout(actT);const go=()=>{const slim={first:act.first,visits:act.visits,mins:act.mins,last:act.last,worlds:act.worlds,submitted:Object.fromEntries(Object.entries(act.submitted||{}).map(([k,v])=>[k,{t:v.t,score:v.score}]))};const ev=pendingEv.splice(0);const sm={name:myName,visits:act.visits||0,mins:act.mins||0,maps:WORLDS.filter(w=>(act.worlds[w.id]||{}).nodes>1).map(w=>w.name+' '+act.worlds[w.id].strength+'%').join(', '),quizzes:WORLDS.filter(w=>(act.worlds[w.id]||{}).of).map(w=>w.name+' '+act.worlds[w.id].best+'/'+act.worlds[w.id].of).join(', '),submitted:WORLDS.filter(w=>(act.submitted||{})[w.id]).map(w=>w.name+' '+new Date(act.submitted[w.id].t).toLocaleDateString()).join(', ')};api('sync',{act:slim,events:ev.map(e=>({...e,metaphor:e.w&&WD[e.w]?WD[e.w].name:''})),...sm});sheetSave('__act',slim)};now?go():actT=setTimeout(go,4000);return}
+ if(!act||!db)return;clearTimeout(actT);const go=()=>db.doc('activity/'+uid).set(JSON.parse(JSON.stringify(act))).catch(()=>{});now?go():actT=setTimeout(go,2500)}
+function track(wid,what,fn){if(!act)return;const x=wid?W(wid):null;if(fn&&x)fn(x);act.last=Date.now();if(what){pendingEv.push({w:wid||'',e:what});act.log.unshift({t:Date.now(),w:wid||'',e:what});act.log=act.log.slice(0,40)}pushAct()}
+function trackMap(w,m){if(!act)return;const c=check(m,w);const x=W(w.id);x.strength=c.score;x.nodes=m.nodes.length;x.links=m.links.length;if(!SHEET)act.maps[w.id]={focus:m.focus||'',nodes:m.nodes,links:m.links};
+ const now=Date.now();track(w.id,now-lastMapLog>300000?'Worked on map':null);if(now-lastMapLog>300000)lastMapLog=now}
+setInterval(()=>{if(act&&document.visibilityState==='visible'){act.mins=(act.mins||0)+1;if(curWorld)W(curWorld).mins++;act.last=Date.now();pushAct()}},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pushAct(true)});
+
+function gate(){
+ wpick.classList.add('hide');tabs.classList.add('hide');
+ if(SHEET){let mode=LS.get('wasHere')?'in':'up';const draw=(err)=>{view.innerHTML=`<section class="band"><div class="wrap" style="max-width:560px;margin-top:4vh"><div class="gsec"><h2>${mode==='up'?'Welcome to Concept Map Studio':'Sign in'}</h2>
+  <p class="q" style="margin-top:8px">${mode==='up'?'Set up your account once. After that you sign in with your email and PIN from any computer or phone.':'Use your school email and the PIN you made.'}</p>
+  <div class="seg" style="margin:14px 0"><button type="button" data-m="up" class="${mode==='up'?'on':''}">First time here</button><button type="button" data-m="in" class="${mode==='in'?'on':''}">I have an account</button></div>
+  <form id="authf" class="authf">${mode==='up'?'<label>Full name<input id="aName" autocomplete="name" required></label>':''}<label>School email<input id="aEmail" type="email" autocomplete="email" required placeholder="first.last@und.edu"></label>${mode==='up'?'<label>Class code<input id="aCode" required autocomplete="off"></label>':''}<label>${mode==='up'?'Make a PIN (4 to 8 numbers)':'PIN'}<input id="aPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="${mode==='up'?'new-password':'current-password'}"></label>
+  ${err?`<p class="err">${esc(err)}</p>`:''}<button class="btn pri" id="aGo" type="submit">${mode==='up'?'Create my account':'Sign in'}</button></form>
+  <p class="muted" style="font-size:13.5px;margin:14px 0 0">Your professor can see your name, email, progress, quiz scores and the maps you submit. Nobody else can.</p></div></div></section><div class="foot">Built by Mason Thingvold for MGMT 400 Organization Theory at the University of North Dakota.</div>`;
+  view.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
+  $('#authf').onsubmit=async e=>{e.preventDefault();const b=$('#aGo');b.disabled=true;b.textContent='One moment...';
+   const body=mode==='up'?{name:$('#aName').value,email:$('#aEmail').value,code:$('#aCode').value,pin:$('#aPin').value}:{email:$('#aEmail').value,pin:$('#aPin').value};
+   const r=await api(mode==='up'?'register':'login',body);if(!r.ok){draw(r.error||'Something went wrong. Try again.');return}
+   sess={email:r.email,token:r.token,name:r.name};LS.set('sess',sess);LS.set('wasHere',1);view.innerHTML='<section class="band"><div class="wrap"><p class="muted">Loading your work...</p></div></section>';
+   if(await initCloud()){window.addEventListener('hashchange',route);route()}else draw('Could not load your work. Try again.')}};
+  draw();return}
+ view.innerHTML=`<section class="band"><div class="wrap" style="max-width:620px;margin-top:6vh"><div class="gsec"><h2>Sign in to use Concept Map Studio</h2>
+ <p class="q" style="margin-top:10px">This studio is for students in MGMT 400 Organization Theory. Your professor uses it to see who is working on the maps, the guides and the review questions.</p>
+ <ol class="chk2"><li>Sign in to your Claude account.</li><li>Open the link your professor shared.</li><li>If you still see this page, ask your professor to add you to the studio.</li></ol></div></div></section>
+ <div class="foot">Built by Mason Thingvold for MGMT 400 Organization Theory at the University of North Dakota.</div>`;
+}
+
+/* ---------- instructor dashboard ---------- */
+async function readActivity(){const r=await db.collection('activity').get();const arr=Array.isArray(r)?r:(r&&(r.docs||r.items))||[];
+ return arr.map(d=>({id:d.id||d.key||(d.ref&&d.ref.id),a:typeof d.data==='function'?d.data():(d.data||d.value||d)})).filter(x=>x.id&&x.a)}
+const ago=t=>{if(!t)return 'Never';const s=(Date.now()-t)/1000;return s<90?'Just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' hr ago':Math.round(s/86400)+' days ago'};
+const hm=m=>{m=m||0;return m<60?m+' min':Math.floor(m/60)+' hr '+(m%60)+' min'};
+async function dashboard(){
+ wpick.classList.add('hide');tabs.classList.add('hide');document.documentElement.style.setProperty('--wc','#7f97ad');
+ if(!isInstructor){view.innerHTML=`<section class="band"><div class="wrap"><div class="gsec"><h2>Instructor only</h2><p class="q">Only the course owner and editors can see class activity.</p><a class="btn" href="#home">Back to home</a></div></div></section>`;return}
+ view.innerHTML=`<section class="band"><div class="wrap"><p class="muted">Loading class activity...</p></div></section>`;
+ let rows=[];const fail=()=>{view.innerHTML=`<section class="band"><div class="wrap"><div class="gsec"><h2>Couldn't load activity</h2><p class="q">Try again in a minute.</p></div></div></section>`};
+ if(SHEET){const res=await api('class');if(!res||!res.ok){fail();return}
+  rows=(res.students||[]).map(s=>{let a={};try{a=s.act?JSON.parse(s.act):{}}catch(e){}a=a&&typeof a==='object'?a:{};const lt=xlDate(s.last);a.last=a.last||(lt?lt.getTime():0);a.visits=a.visits||Number(s.visits)||0;a.mins=a.mins||Number(s.minutes)||0;const jt=xlDate(s.joined);a.first=a.first||(jt?jt.getTime():0);a.worlds=a.worlds||{};a.maps={};a.log=[];a.submitted=a.submitted||{};return{id:s.email,email:s.email,name:String(s.name||'Unnamed student'),a}})}
+ else{try{rows=await readActivity()}catch(e){fail();return}
+  let ps={};try{ps=await userNs.profiles(rows.map(r=>r.id))||{}}catch(e){}
+  rows.forEach(r=>{const p=ps[r.id]||{};r.name=p.name||'Unnamed student';r.email=p.email||''})}
+ let sort='last';
+ const now=Date.now(),active7=rows.filter(r=>now-(r.a.last||0)<7*864e5).length;
+ const allW=rows.flatMap(r=>Object.values(r.a.worlds||{}));const started=allW.filter(x=>x.nodes>1);const avg=started.length?Math.round(started.reduce((s,x)=>s+x.strength,0)/started.length):0;
+ const csv=()=>{const h=['Name','Email','Last active','Visits','Minutes',...WORLDS.flatMap(w=>[w.name+' map %',w.name+' quiz best',w.name+' quizzes',w.name+' reviews',w.name+' sections read',w.name+' submitted'])];
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';return [h.map(q).join(','),...rows.map(r=>[r.name,r.email,new Date(r.a.last||0).toLocaleString(),r.a.visits||0,r.a.mins||0,...WORLDS.flatMap(w=>{const x=(r.a.worlds||{})[w.id]||{};const sb=(r.a.submitted||{})[w.id];return[x.strength||0,x.of?x.best+'/'+x.of:'',x.quizzes||0,x.reviews||0,(x.seen||[]).length,sb?new Date(sb.t).toLocaleString():'']})].map(q).join(','))].join('\n')};
+ const draw=()=>{const rs=rows.slice().sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):(b.a.last||0)-(a.a.last||0));
+  view.innerHTML=`<section class="band hero"><div class="wrap"><h1 style="font-size:clamp(28px,3.4vw,38px)">Class activity</h1><p>Everyone who has signed in to the studio, what they've worked on and how they're doing. Click a student for details and their maps.</p>
+  <div class="flow"><div><b>${rows.length}</b><span>students signed in</span></div><div><b>${active7}</b><span>active in the last 7 days</span></div><div><b>${started.length}</b><span>maps started</span></div><div><b>${avg}%</b><span>average map strength</span></div></div></div></section>
+  <section class="band"><div class="wrap"><div class="gnext" style="margin-bottom:12px"><div class="seg"><button data-s="last" class="${sort==='last'?'on':''}">Most recent</button><button data-s="name" class="${sort==='name'?'on':''}">Name</button></div><div style="display:flex;gap:8px"><button class="btn sm" id="dCopy">Copy as CSV</button><button class="btn sm" id="dCsv">Download CSV</button><a class="btn sm" href="#home">Back to studio</a></div></div>
+  ${rows.length?`<div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:12px"><table class="dt"><thead><tr><th>Student</th><th>Last active</th><th>Time</th>${WORLDS.map(w=>`<th title="${esc(w.title)}"><span class="sw" style="background:${w.color}"></span>${esc(w.name)}</th>`).join('')}</tr></thead><tbody>
+  ${rs.map(r=>`<tr data-u="${esc(r.id)}"><td><b>${esc(r.name)}</b><br><span class="muted" style="font-size:13px">${esc(r.email)}</span></td><td class="nw">${ago(r.a.last)}</td><td class="nw">${hm(r.a.mins)}</td>${WORLDS.map(w=>{const x=(r.a.worlds||{})[w.id];if(!x)return'<td class="muted">-</td>';const sb=r.a.submitted&&r.a.submitted[w.id];return`<td class="nw"><span class="pill" style="--p:${x.strength}">${x.nodes>1?x.strength+'%':'-'}</span>${sb?' <span class="sub" title="Submitted '+esc(new Date(sb.t).toLocaleString())+'">Submitted</span>':''}<br><span class="muted" style="font-size:12.5px">${x.of?'Quiz '+x.best+'/'+x.of:'No quiz'}</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:
+  `<div class="gsec"><h2>No students yet</h2><p class="q">Once students sign in and open the studio, they'll show up here.</p></div>`}</div></section>`;
+  view.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sort=b.dataset.s;draw()});
+  view.querySelectorAll('tr[data-u]').forEach(tr=>tr.onclick=()=>student(rows.find(r=>r.id===tr.dataset.u)));
+  $('#dCopy').onclick=()=>navigator.clipboard.writeText(csv()).then(()=>toast('Copied. Paste it into Excel or Sheets.'),()=>toast('Copy was blocked here'));
+  $('#dCsv').onclick=()=>download('MGMT-400-concept-map-activity.csv',new Blob([csv()],{type:'text/csv'}));
+ };
+ const student=async r=>{const a=r.a;let fbk={};
+  if(SHEET){toast('Loading '+r.name+'...');const res=await api('student',{who:r.email});if(!res||!res.ok){toast((res&&res.error)||'Could not load this student');return}
+   (res.saves||[]).forEach(x=>{const m=String(x.Key||'').match(/^(map|sub)-([a-z]+)$/);if(!m||!WD[m[2]])return;let d=null;try{d=JSON.parse(x.Data)}catch(e){}if(!d||!d.nodes)return;if(m[1]==='map')a.maps[m[2]]=d;else{a.submitted[m[2]]=a.submitted[m[2]]||{t:0};a.submitted[m[2]].map=d}});
+   (res.feedback||[]).forEach(x=>{const w=WORLDS.find(w=>w.name.toLowerCase()===String(x.Metaphor||'').trim().toLowerCase());if(w)fbk[w.id]={text:String(x.Feedback||'')}});
+   a.log=(res.log||[]).map(x=>{const d=xlDate(x.time);const w=WORLDS.find(w=>w.name.toLowerCase()===String(x.metaphor||'').trim().toLowerCase());return{t:d?d.getTime():0,w:w?w.id:'',e:String(x.what||'')}})}
+  else{try{fbk=val(await db.doc('feedback/'+r.id).get())||{}}catch(e){}}const d=modal(r.name,`<p class="muted" style="margin:0 0 10px">${esc(r.email)}<br>First signed in ${new Date(a.first||0).toLocaleDateString()}. ${a.visits||0} visits, ${hm(a.mins)} total.</p>
+  <div class="bars">${WORLDS.map(w=>{const x=(a.worlds||{})[w.id]||{};const secs=2+branchOrder(w).length+2;return`<div style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(w.name)}</b> <span class="muted">${x.nodes>1?`map ${x.strength}%, ${x.links} links`:'no map'} · read ${(x.seen||[]).length}/${secs} sections · ${x.reviews||0} reviews · ${x.quizzes||0} quizzes${x.of?' (best '+x.best+'/'+x.of+')':''} · ${x.exports||0} PDFs</span></span><span style="display:flex;gap:6px">${a.submitted&&a.submitted[w.id]&&a.submitted[w.id].map?`<button class="btn sm" data-s="${w.id}">Submitted map</button>`:''}${a.maps&&a.maps[w.id]&&a.maps[w.id].nodes&&a.maps[w.id].nodes.length>1?`<button class="btn sm" data-m="${w.id}">Current map</button>`:''}<button class="btn sm" data-f="${w.id}">${fbk[w.id]&&fbk[w.id].text?'Edit feedback':'Give feedback'}</button></span><div class="t"><i style="width:${x.strength||0}%;background:${w.color}"></i></div></div>`}).join('')}</div>
+  <h4 style="margin:14px 0 6px">Recent activity</h4><ul style="margin:0;padding-left:18px;font-size:14px;max-height:160px;overflow:auto">${(a.log||[]).slice(0,15).map(l=>`<li>${esc(l.e)}${l.w&&WD[l.w]?' ('+esc(WD[l.w].name)+')':''} <span class="muted">${ago(l.t)}</span></li>`).join('')}</ul>`,'<button class="btn sm pri" data-x>Close</button>');
+  d.querySelector('.box').style.maxWidth='720px';
+  d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>viewMap(r,WD[b.dataset.m]));
+  d.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>viewMap(r,WD[b.dataset.s],true));
+  d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const wid=b.dataset.f;const f=modal('Feedback for '+r.name+': '+WD[wid].name,`<p class="muted" style="margin:0 0 8px">${esc(r.name)} will see this on their home page and in the map coach.</p><textarea id="fbt" style="width:100%;min-height:140px;border-radius:9px;border:1px solid var(--line);padding:10px;font-size:15px">${esc((fbk[wid]||{}).text||'')}</textarea>`,'<button class="btn sm" data-x>Cancel</button><button class="btn sm pri" id="fbs">Save feedback</button>');
+   $('#fbs',f).onclick=async()=>{fbk[wid]={text:$('#fbt',f).value.trim(),t:Date.now()};if(SHEET){$('#fbs',f).textContent='Saving...';const res=await api('feedback',{who:r.email,metaphor:WD[wid].name,text:fbk[wid].text});if(res&&res.ok){toast('Feedback saved');f.remove();b.textContent='Edit feedback'}else{toast((res&&res.error)||'Could not save feedback');$('#fbs',f).textContent='Save feedback'}return}try{await db.doc('feedback/'+r.id).set(fbk);toast('Feedback saved');f.remove();b.textContent='Edit feedback'}catch(e){toast('Could not save feedback')}}})};
+ const viewMap=(r,w,subm)=>{const sb=subm&&r.a.submitted[w.id];const m=sb?sb.map:r.a.maps[w.id];const k=skills(m);const d=modal(`${r.name}: ${w.name} map${sb?' (submitted)':''}`,`<p class="muted" style="margin:0 0 8px">${sb?'Submitted '+esc(new Date(sb.t).toLocaleString())+'. ':''}Focus question: ${esc(m.focus||'none')}. Map strength ${check(m,w).score}%, ${k.levels} levels, ${k.cross} cross-links, ${k.pct}% clear sentences.</p><div class="atlas" id="vfig" style="height:60vh"><svg id="vsvg">${defs('v')}<g id="vg"></g></svg></div>`,'<button class="btn sm pri" data-x>Close</button>');
+  d.querySelector('.box').style.maxWidth='1100px';const fig=$('#vfig',d),g=$('#vg',d);let v={x:0,y:0,k:1};
+  const fit=()=>{const b=bounds(m),W2=fig.clientWidth,H=fig.clientHeight;const k=Math.min(1.1,(W2-30)/b.w,(H-30)/b.h);v={k,x:W2/2-(b.x+b.w/2)*k,y:H/2-(b.y+b.h/2)*k};g.innerHTML=drawMap(m,{k:'v'});g.setAttribute('transform',`translate(${v.x},${v.y}) scale(${v.k})`)};
+  requestAnimationFrame(fit);pan($('#vsvg',d),()=>v,nv=>{v=nv;g.setAttribute('transform',`translate(${v.x},${v.y}) scale(${v.k})`)},()=>{})};
+ draw();
+}
+
+/* ---------- text measuring and layout ---------- */
+const ctx=document.createElement('canvas').getContext('2d');
+const NF='600 13.5px Inter, Arial, sans-serif',LF='500 12px Inter, Arial, sans-serif';
+const szc=new Map();
+function nsize(l){l=l||' ';if(szc.has(l))return szc.get(l);ctx.font=NF;const words=String(l).split(/\s+/),lines=[];let cur='';
+ for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>168&&cur){lines.push(cur);cur=w}else cur=t}lines.push(cur);
+ const w=Math.max(64,Math.ceil(Math.max(...lines.map(x=>ctx.measureText(x).width)))+28),h=lines.length*17+18,r={w,h,lines};szc.set(l,r);return r}
+function lsize(p){ctx.font=LF;return Math.ceil(ctx.measureText(p).width)+12}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{szc.clear();route()});
+
+function layout(nodes,links,rootId){
+ const by={},adj={},all={};nodes.forEach(n=>{by[n.id]=n;adj[n.id]=[];all[n.id]=[]});
+ links.forEach(l=>{if(!by[l.f]||!by[l.t]||l.f===l.t)return;all[l.f].push(l.t);all[l.t].push(l.f);if(!l.x){adj[l.f].push(l.t);adj[l.t].push(l.f)}});
+ const kids={},seen=new Set(),roots=[];
+ const bfs=(s,A)=>{const q=[s];while(q.length){const c=q.shift();kids[c]=kids[c]||[];for(const n of A[c])if(!seen.has(n)){seen.add(n);kids[c].push(n);q.push(n)}}};
+ const start=rootId&&by[rootId]?rootId:(nodes.slice().sort((a,b)=>all[b.id].length-all[a.id].length)[0]||{}).id;
+ if(start!==undefined){roots.push(start);seen.add(start);bfs(start,adj);bfs(start,all)}
+ nodes.forEach(n=>{if(!seen.has(n.id)){roots.push(n.id);seen.add(n.id);bfs(n.id,all)}});
+ nodes.forEach(n=>kids[n.id]=kids[n.id]||[]);
+ const ph=(p,c)=>{const l=links.find(l=>l.f===p&&l.t===c);return l&&l.p?l.p:null};
+ const GX=36,GY=88,sz=id=>nsize(by[id].l),blk={};
+ const meas=id=>{const z=sz(id),ks=kids[id];
+  const parts=[],done=new Set(),lv=ks.filter(k=>!kids[k].length);
+  ks.forEach(k=>{if(done.has(k))return;
+   if(lv.length>=3&&lv.includes(k)){const g=lv;g.forEach(x=>done.add(x));const phs=g.map(x=>ph(id,x)||'');const same=phs.every(p=>p&&p===phs[0]);
+    const pad=same?28:Math.max(...phs.map(p=>p?lsize(p):40))+30;const cols=g.length>=7?2:1,rows=Math.ceil(g.length/cols),cw=Math.max(...g.map(x=>sz(x).w)),rh=Math.max(...g.map(x=>sz(x).h))+16;
+    parts.push({t:'g',ids:g,cols,rows,cw,rh,pad,w:cols*(cw+pad)+(cols-1)*16,h:rows*rh})}
+   else{done.add(k);parts.push({t:'s',id:k,...meas(k)})}});
+  const pw=parts.reduce((a,p)=>a+p.w,0)+Math.max(0,parts.length-1)*GX,ph2=parts.length?Math.max(...parts.map(p=>p.h)):0;
+  return blk[id]={w:Math.max(z.w,pw),h:z.h+(parts.length?GY+ph2:0),parts,pw}};
+ const place=(id,x,y)=>{const b=blk[id],z=sz(id);by[id].x=Math.round(x+b.w/2);by[id].y=Math.round(y+z.h/2);let cx=x+(b.w-b.pw)/2;const cy=y+z.h+GY;
+  b.parts.forEach(p=>{if(p.t==='s')place(p.id,cx,cy);else p.ids.forEach((k,i)=>{const c=Math.floor(i/p.rows),r=i%p.rows,zk=sz(k);by[k].x=Math.round(cx+c*(p.cw+p.pad+16)+p.pad+zk.w/2);by[k].y=Math.round(cy+r*p.rh+zk.h/2)});cx+=p.w+GX})};
+ let ox=0;roots.forEach(r=>{meas(r);place(r,ox,0);ox+=blk[r].w+GX*2});
+ return nodes;
+}
+function refMap(w){
+ const nodes=w.concepts.map(c=>({id:c[0],l:c[1],g:c[3],c:c[4],ref:c[0],x:0,y:0}));
+ const links=w.links.map((l,i)=>({id:'r'+i,f:l[0],t:l[2],p:l[1],x:l[3]==='x'||undefined}));
+ layout(nodes,links,w.concepts[0][0]);
+ return {focus:w.focus,nodes,links};
+}
+
+/* ---------- drawing: one geometry for screen and PDF ---------- */
+function clip(n,dx,dy){const s=nsize(n.l);if(!dx&&!dy)return{x:n.x,y:n.y};const tx=dx?(s.w/2+3)/Math.abs(dx):1e9,ty=dy?(s.h/2+3)/Math.abs(dy):1e9,t=Math.min(tx,ty);return{x:n.x+dx*t,y:n.y+dy*t}}
+const bez=(p,t)=>{const u=1-t;return{x:u*u*u*p[0].x+3*u*u*t*p[1].x+3*u*t*t*p[2].x+t*t*t*p[3].x,y:u*u*u*p[0].y+3*u*u*t*p[1].y+3*u*t*t*p[2].y+t*t*t*p[3].y}};
+const vcurve=(a,b)=>{const d=(b.y-a.y)/2;return[a,{x:a.x,y:a.y+d},{x:b.x,y:b.y-d},b]};
+function geom(m){
+ const by={};m.nodes.forEach(n=>by[n.id]=n);const out=[],grp={},inCol=new Set();
+ const top=n=>n.y-nsize(n.l).h/2,bot=n=>n.y+nsize(n.l).h/2,left=n=>n.x-nsize(n.l).w/2;
+ const src={};m.links.forEach(l=>{if(by[l.f]&&by[l.t]&&!l.x)(src[l.f]=src[l.f]||[]).push(l)});
+ for(const f in src){const a=by[f],y0=bot(a),cg={};
+  src[f].forEach(l=>{const b=by[l.t];if(top(b)>y0+60)(cg[Math.round(left(b)/8)]=cg[Math.round(left(b)/8)]||[]).push(l)});
+  const cols=Object.values(cg).filter(c=>c.length>=3);if(!cols.length)continue;
+  const ls=cols.flat();if(ls.every(l=>l.p&&l.p===ls[0].p)){ls.forEach(l=>inCol.add(l.id));grp['\u0003'+f]=ls;continue}
+  ls.forEach(l=>inCol.add(l.id));const busY=y0+24,sp=cols.map(c=>{const lw=Math.max(...c.map(l=>l.p?lsize(l.p):40))+30;return{c,x:left(by[c[0].t])-lw,lw}});
+  const ids=ls.map(l=>l.id),key=ls.map(l=>l.f+'>'+l.t);
+  out.push({k:'p',pts:[{x:a.x,y:y0},{x:a.x,y:busY}],ids,key});
+  out.push({k:'p',pts:[{x:Math.min(a.x,...sp.map(q=>q.x)),y:busY},{x:Math.max(a.x,...sp.map(q=>q.x)),y:busY}],ids,key});
+  sp.forEach(q=>{const maxY=Math.max(...q.c.map(l=>by[l.t].y));out.push({k:'p',pts:[{x:q.x,y:busY},{x:q.x,y:maxY}],ids:q.c.map(l=>l.id),key:q.c.map(l=>l.f+'>'+l.t)});
+   q.c.forEach(l=>{const b=by[l.t];out.push({k:'p',pts:[{x:q.x,y:b.y},{x:left(b),y:b.y}],arrow:1,ids:[l.id],key:[l.f+'>'+l.t]});out.push({k:'t',x:q.x+q.lw/2,y:b.y,text:l.p,ids:[l.id],key:[l.f+'>'+l.t]})})})}
+ m.links.forEach(l=>{if(!by[l.f]||!by[l.t]||inCol.has(l.id))return;const k=l.p&&!l.x?l.f+'\u0001'+l.p:'\u0002'+l.id;(grp[k]=grp[k]||[]).push(l)});
+ const single=l=>{const a=by[l.f],b=by[l.t],za=nsize(a.l),zb=nsize(b.l),key=[l.f+'>'+l.t],ids=[l.id];let pts,k='c';
+  if(!l.x&&b.y-zb.h/2>a.y+za.h/2+24)pts=vcurve({x:a.x,y:a.y+za.h/2},{x:b.x,y:b.y-zb.h/2});
+  else if(!l.x&&a.y-za.h/2>b.y+zb.h/2+24)pts=vcurve({x:a.x,y:a.y-za.h/2},{x:b.x,y:b.y+zb.h/2});
+  else{const dx=b.x-a.x,dy=b.y-a.y;pts=[clip(a,dx,dy),clip(b,-dx,-dy)];k='s'}
+  out.push({k,pts,arrow:1,ids,key,x:l.x});const mid=k==='c'?bez(pts,.7):{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+  out.push({k:'t',x:mid.x,y:mid.y,text:l.p,ids,key,x2:l.x})};
+ for(const g of Object.values(grp)){
+  const a=by[g[0].f],za=nsize(a.l),y0=a.y+za.h/2;
+  if(g.length<2||g.some(l=>{const b=by[l.t];return b.y-nsize(b.l).h/2<y0+60})){g.forEach(single);continue}
+  const ids=g.map(l=>l.id),key=g.map(l=>l.f+'>'+l.t),J={x:a.x,y:y0+30};
+  out.push({k:'p',pts:[{x:a.x,y:y0},{x:a.x,y:J.y-10}],ids,key});
+  const tops=g.map(l=>{const b=by[l.t];return b.y-nsize(b.l).h/2});
+  if(Math.max(...tops)-Math.min(...tops)<6){g.forEach(l=>{const b=by[l.t];out.push({k:'c',pts:vcurve({x:J.x,y:J.y+10},{x:b.x,y:b.y-nsize(b.l).h/2}),arrow:1,ids:[l.id],key:[l.f+'>'+l.t]})})}
+  else{const busY=J.y+24,cols={};g.forEach(l=>{const b=by[l.t],left=b.x-nsize(b.l).w/2,c=Math.round(left/8);(cols[c]=cols[c]||{left,ls:[]}).ls.push(l)});
+   const sx=Object.values(cols).map(c=>c.left-16);
+   out.push({k:'p',pts:[{x:J.x,y:J.y+10},{x:J.x,y:busY}],ids,key});
+   out.push({k:'p',pts:[{x:Math.min(J.x,...sx),y:busY},{x:Math.max(J.x,...sx),y:busY}],ids,key});
+   Object.values(cols).forEach(c=>{const s=c.left-16,maxY=Math.max(...c.ls.map(l=>by[l.t].y));out.push({k:'p',pts:[{x:s,y:busY},{x:s,y:maxY}],ids:c.ls.map(l=>l.id),key:c.ls.map(l=>l.f+'>'+l.t)});
+    c.ls.forEach(l=>{const b=by[l.t];out.push({k:'p',pts:[{x:s,y:b.y},{x:b.x-nsize(b.l).w/2,y:b.y}],arrow:1,ids:[l.id],key:[l.f+'>'+l.t]})})})}
+  out.push({k:'t',x:J.x,y:J.y,text:g[0].p,ids,key});
+ }
+ return out;
+}
+function drawMap(m,o={}){
+ const G=geom(m);let s='',t='';const isSel=p=>o.sel&&o.sel.t==='l'&&p.ids.includes(o.sel.id),dimmed=p=>o.dim&&!p.key.some(k=>o.dim.has(k));
+ const unl=new Set(m.links.filter(l=>!l.p).map(l=>l.id));
+ for(const p of G){const cls=`lk${isSel(p)?' sel':''}${dimmed(p)?' dim':''}${p.x||p.x2?' xl':''}${p.ids.length===1&&unl.has(p.ids[0])?' warn':''}`;
+  if(p.k==='t'){const lab=p.text||(o.edit?'add words':'');if(!lab)continue;const lw=lsize(lab);t+=`<g class="${cls}" data-l="${esc(p.ids[0])}"><rect x="${p.x-lw/2}" y="${p.y-10}" width="${lw}" height="20" rx="5"/><text x="${p.x}" y="${p.y+4}" text-anchor="middle">${esc(lab)}</text></g>`;continue}
+  const d=p.k==='c'?`M${p.pts[0].x} ${p.pts[0].y}C${p.pts[1].x} ${p.pts[1].y} ${p.pts[2].x} ${p.pts[2].y} ${p.pts[3].x} ${p.pts[3].y}`:'M'+p.pts.map(q=>q.x+' '+q.y).join('L');
+  s+=`<g class="${cls}" data-l="${esc(p.ids[0])}"><path class="hit" d="${d}"/><path class="ln" d="${d}"${p.arrow?` marker-end="url(#ar${o.k||''})"`:''}/></g>`}
+ s+=t;
+ for(const n of m.nodes){const z=nsize(n.l);const sel=o.sel&&o.sel.t==='n'&&o.sel.id===n.id;const dim=o.dimN&&!o.dimN.has(n.id);
+  const fc=PALETTE[n.c];s+=`<g class="n g-${esc(n.g||'user')}${fc?' cf':''}${sel?' sel':''}${dim?' dim':''}" data-n="${esc(n.id)}" transform="translate(${n.x-z.w/2},${n.y-z.h/2})"><rect class="b" width="${z.w}" height="${z.h}" rx="10"${fc?` style="fill:${fc}"`:''}/>`;
+  z.lines.forEach((tx,i)=>{s+=`<text x="${z.w/2}" y="${22+i*17}" text-anchor="middle">${esc(tx)}</text>`});
+  if(o.edit)s+=`<circle class="h" data-h="${esc(n.id)}" cx="${z.w}" cy="${z.h/2}" r="8"><title>Drag to another concept to link</title></circle>`;
+  s+='</g>'}
+ return s;
+}
+function bounds(m){if(!m.nodes.length)return{x:-200,y:-150,w:400,h:300};let a=1e9,b=1e9,c=-1e9,d=-1e9;const ext=(x,y,hw,hh)=>{a=Math.min(a,x-hw);b=Math.min(b,y-hh);c=Math.max(c,x+hw);d=Math.max(d,y+hh)};
+ m.nodes.forEach(n=>{const z=nsize(n.l);ext(n.x,n.y,z.w/2,z.h/2)});
+ geom(m).forEach(p=>{if(p.k==='t'){if(p.text)ext(p.x,p.y,lsize(p.text)/2,10)}else p.pts.forEach(q=>ext(q.x,q.y,2,2))});
+ return{x:a,y:b,w:c-a,h:d-b}}
+const defs=k=>`<defs><marker id="ar${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#9aa3b2"/></marker></defs>`;
+
+/* ---------- emblems ---------- */
+function gear(cx,cy,r,t,teeth){let d='';const n=teeth*2;for(let i=0;i<n;i++){const a0=i/n*Math.PI*2,a1=(i+1)/n*Math.PI*2,R=i%2?r:r+t;d+=(i?'L':'M')+(cx+R*Math.cos(a0)).toFixed(1)+' '+(cy+R*Math.sin(a0)).toFixed(1)+'A'+R+' '+R+' 0 0 1 '+(cx+R*Math.cos(a1)).toFixed(1)+' '+(cy+R*Math.sin(a1)).toFixed(1)}return d+'Z'}
+function emblem(id,anim){const w=WD[id],c=w.color;let g='';
+ const A=anim?' class="spin"':'';
+ if(id==='machine')g=`<g${A} style="transform-origin:48px 58px"><path d="${gear(48,58,26,7,10)}" fill="${c}"/><circle cx="48" cy="58" r="9" fill="#0f1115"/></g><g${anim?' class="spin r"':''} style="transform-origin:86px 36px"><path d="${gear(86,36,15,6,8)}" fill="${c}" opacity=".6"/><circle cx="86" cy="36" r="5" fill="#0f1115"/></g><rect x="12" y="96" width="96" height="6" rx="3" fill="${c}" opacity=".35"/>`;
+ if(id==='organism')g=`<circle cx="58" cy="58" r="40" fill="${c}" opacity=".18"/><circle cx="58" cy="58" r="40" fill="none" stroke="${c}" stroke-width="3"/><circle cx="64" cy="52" r="15" fill="${c}"/><circle cx="68" cy="48" r="5" fill="#0f1115" opacity=".5"/><circle cx="36" cy="72" r="7" fill="${c}" opacity=".7"/><circle cx="48" cy="86" r="4.5" fill="${c}" opacity=".6"/><circle cx="80" cy="80" r="6" fill="${c}" opacity=".5"/><path d="M98 96c8 4 14 2 18-4" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+ if(id==='brain'){const P=[[60,20],[30,38],[88,34],[48,58],[76,62],[22,74],[98,70],[56,92],[84,94],[36,100]];const E=[[0,1],[0,2],[1,3],[2,4],[3,4],[1,5],[2,6],[3,7],[4,8],[5,9],[7,9],[7,8],[6,8],[0,3],[4,6]];
+  g=E.map(e=>`<line x1="${P[e[0]][0]}" y1="${P[e[0]][1]}" x2="${P[e[1]][0]}" y2="${P[e[1]][1]}" stroke="${c}" stroke-width="2" opacity=".5"/>`).join('')+P.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i%3?5:8}" fill="${c}"${anim&&i%3===0?' class="pulse"':''}/>`).join('')}
+ if(id==='culture'){g=[44,32,20].map((r,i)=>`<circle cx="60" cy="60" r="${r}" fill="none" stroke="${c}" stroke-width="${3-i*.5}" opacity="${.4+i*.25}"/>`).join('');for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g+=`<circle cx="${(60+44*Math.cos(a)).toFixed(1)}" cy="${(60+44*Math.sin(a)).toFixed(1)}" r="${i%2?3.5:6}" fill="${c}"/>`}g+=`<path d="M60 48l10 12-10 12-10-12z" fill="${c}"/>`}
+ if(id==='politics')g=`<path d="M14 42L60 16L106 42z" fill="${c}"/>`+[24,44,64,84].map(x=>`<rect x="${x}" y="48" width="12" height="44" rx="2" fill="${c}" opacity=".75"/>`).join('')+`<rect x="12" y="94" width="96" height="8" rx="2" fill="${c}"/><rect x="18" y="42" width="84" height="5" fill="${c}" opacity=".5"/>`;
+ if(id==='prison')g=`<path d="M10 106V60C10 30 34 12 60 12S110 30 110 60V106z" fill="${c}" opacity=".22"/><path d="M10 106V60C10 30 34 12 60 12S110 30 110 60V106" fill="none" stroke="${c}" stroke-width="3"/><ellipse cx="60" cy="94" rx="28" ry="5" fill="#0f1115" opacity=".6"/><path d="M52 92c0-14 2-22 8-22s8 8 8 22" fill="${c}" opacity=".6"/><circle cx="60" cy="62" r="6" fill="${c}" opacity=".6"/>`+[34,48,72,86].map(x=>`<rect x="${x}" y="30" width="4" height="76" rx="2" fill="${c}"/>`).join('');
+ if(id==='domination'){g=`<path d="M60 14L104 92H16z" fill="${c}" opacity=".25"/>`;[[60,30,16],[50,50,14],[70,50,14],[40,70,14],[60,70,14],[80,70,14]].forEach(b=>{g+=`<rect x="${b[0]-b[2]/2}" y="${b[1]-7}" width="${b[2]}" height="13" rx="2" fill="${c}" opacity="${b[1]===30?1:.7}"/>`});g+=[28,48,68,88].map(x=>`<ellipse cx="${x}" cy="102" rx="11" ry="6" fill="none" stroke="${c}" stroke-width="3"/>`).join('')}
+ return `<svg class="em" viewBox="0 0 120 120" aria-hidden="true">${g}</svg>`;
+}
+const emStyle=document.createElement('style');
+emStyle.textContent='.spin{animation:sp 14s linear infinite}.spin.r{animation-direction:reverse;animation-duration:9s}@keyframes sp{to{transform:rotate(360deg)}}.pulse{animation:pu 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pu{50%{transform:scale(1.35)}}';
+document.head.appendChild(emStyle);
+
+/* ---------- checking a map against the course concepts ---------- */
+const STOP=new Set('the and for with from into its of a an as to in on or by is are be organization organizations organizational'.split(' '));
+const toks=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(t=>t.length>2&&!STOP.has(t)).map(t=>t.replace(/(ies)$/,'y').replace(/s$/,''));
+function matchConcept(n,w){if(n.ref&&w.concepts.some(c=>c[0]===n.ref))return n.ref;const a=toks(n.l);if(!a.length)return null;let best=null,bs=0;
+ for(const c of w.concepts){const b=toks(c[1]);if(!b.length)continue;const inter=a.filter(t=>b.includes(t)).length;const s=inter/Math.min(a.length,b.length)+inter/Math.max(a.length,b.length)*.3;if(inter&&s>bs){bs=s;best=c[0]}}
+ return bs>=.7?best:null}
+function check(m,w){
+ const mp={};m.nodes.forEach(n=>mp[n.id]=matchConcept(n,w));
+ const found=new Set(Object.values(mp).filter(Boolean));
+ const key=new Set(w.links.map(l=>[l[0],l[2]].sort().join('|')));
+ const hit=new Set();m.links.forEach(l=>{const a=mp[l.f],b=mp[l.t];if(a&&b){const k=[a,b].sort().join('|');if(key.has(k))hit.add(k)}});
+ const deg={};m.links.forEach(l=>{deg[l.f]=(deg[l.f]||0)+1;deg[l.t]=(deg[l.t]||0)+1});
+ const iso=m.nodes.filter(n=>!deg[n.id]).length,unl=m.links.filter(l=>!l.p).length;
+ const cpct=found.size/w.concepts.length,ppct=hit.size/key.size;
+ const score=Math.round(100*(cpct*.55+ppct*.35+(m.focus?.04:0)+(m.nodes.length&&!iso?.03:0)+(m.links.length&&!unl?.03:0)));
+ return{found,missing:w.concepts.filter(c=>!found.has(c[0])),hit:hit.size,total:key.size,iso,unl,score,cpct,ppct};
+}
+
+/* ---------- top bar ---------- */
+const wsel=$('#wsel'),tabs=$('#tabs'),wpick=$('#wpick');
+wsel.innerHTML=WORLDS.map(w=>`<option value="${w.id}">${esc(w.title)}</option>`).join('');
+wsel.onchange=()=>{const m=(location.hash.slice(1).match(/^(learn|map|test)-/)||[])[1]||'learn';location.hash=m+'-'+wsel.value};
+const branchOrder=w=>{const o=[];w.concepts.forEach(c=>{if(c[3]!=='title'&&c[3]!=='def'&&c[4]&&!o.includes(c[4]))o.push(c[4])});return o};
+const conceptColor=(w,id)=>{const c=w.concepts.find(x=>x[0]===id);return c?c[4]:null};
+
+/* ---------- home ---------- */
+function hub(){
+ document.documentElement.style.setProperty('--wc','#7f97ad');
+ view.innerHTML=`<section class="band hero"><div class="wrap"><h1>Concept maps for Morgan's Images of Organization</h1>
+ <p>I built this to help you learn the seven metaphors from Morgan's book and build your concept maps for MGMT 400. Each metaphor has a short guide, a map builder that works like CmapTools, a review that walks you through your finished map, and the review questions from our class Quizlet.</p>
+ ${SHEET&&sess?(isInstructor?`<p style="font-size:15px;margin-top:14px">Signed in as <b>${esc(myName||sess.email)}</b> with instructor access. <a href="#instructor" style="color:var(--ink);font-weight:600">Open the class activity dashboard</a> · <a href="#home" id="signout" style="color:var(--ink);font-weight:600">Sign out</a></p>`:`<p style="font-size:15px;margin-top:14px">Signed in as <b>${esc(myName||sess.email)}</b>. Your professor can see your progress, quiz scores and the maps you submit. <a href="#home" id="signout" style="color:var(--ink);font-weight:600">Sign out</a></p>`):''}${!SHEET&&(myName||isInstructor)?`<p style="font-size:15px;margin-top:14px">Signed in${myName?' as <b>'+esc(myName)+'</b>':''}${isInstructor?' with instructor access. <a href="#instructor" style="color:var(--ink);font-weight:600">Open the class activity dashboard</a>':'. Your professor can see your progress, quiz scores and maps in this studio.'}</p>`:''}${canWrite||SHEET?'':'<p style="font-size:15px;color:var(--bad)">You can view the studio, but your work isn\'t being saved for your professor. Ask to be added as a contributor.</p>'}
+ <div class="flow"><div><b>1. Learn</b><span>Read the guide one branch at a time.</span></div><div><b>2. Build</b><span>Drag concepts in and link them in your own words.</span></div><div><b>3. Review</b><span>Walk through each connection and fix what's off.</span></div><div><b>4. Test</b><span>Run the class review questions before the quiz.</span></div></div></div></section>
+ <section class="band"><div class="wrap"><div class="worlds">${WORLDS.map(w=>{const m=get('map-'+w.id),pr=get('prog-'+w.id);const c=m&&m.nodes&&m.nodes.length>1?check(m,w):null;
+  return `<article class="wt" style="--c:${w.color}"><div class="hd">${emblem(w.id,false)}<div><h3>${esc(w.name)}</h3></div></div>
+  <p class="muted" style="font-size:13.5px;margin:0">${esc(w.topic)}</p>${dueFor(w.id)||(act&&act.submitted&&act.submitted[w.id])||(feedback[w.id]&&feedback[w.id].text)?`<div class="tags">${dueFor(w.id)?`<span>Due ${dueFor(w.id)}</span>`:''}${act&&act.submitted&&act.submitted[w.id]?'<span class="g">Submitted</span>':''}${feedback[w.id]&&feedback[w.id].text?`<a href="#map-${w.id}" class="f">New feedback</a>`:''}</div>`:''}<div class="mrow"><span>Map strength</span><span>${c?c.score+'%':'Not started'}</span></div><div class="meter"><i style="width:${c?c.score:0}%"></i></div>
+  <div class="mrow"><span>Best quiz score</span><span>${pr&&pr.best!=null?pr.best+' of '+pr.of:'Not taken'}</span></div>
+  <div class="acts"><a class="btn sm" href="#learn-${w.id}">Learn</a><a class="btn sm pri" href="#map-${w.id}">Build map</a><a class="btn sm" href="#test-${w.id}">Test</a></div></article>`}).join('')}</div>
+ <div class="exband"><div><h3>Exam review</h3><p class="muted" style="margin:4px 0 0">Mixed questions from all seven metaphors, with a breakdown of where to focus before the test.</p></div><a class="btn pri" href="#exam">Start exam review</a></div></div></section>
+ ${!isInstructor?'':`<section class="band inst"><div class="wrap"><details><summary>Instructor settings</summary>
+  <p class="muted">These control what students can see. Students never see this section.</p>
+  <label class="opt"><input type="radio" name="ref" value="after" ${config.ref==='after'?'checked':''}><span><b>Unlock after they build (default).</b> Students see the concepts and definitions. The reference map and its connections unlock once their own map reaches ${UNLOCK}% map strength.</span></label>
+  <label class="opt"><input type="radio" name="ref" value="concepts" ${config.ref==='concepts'?'checked':''}><span><b>Concepts only.</b> The reference maps stay hidden. Use this while maps are being graded.</span></label>
+  <label class="opt"><input type="radio" name="ref" value="open" ${config.ref==='open'?'checked':''}><span><b>Open.</b> Everyone can see and load the reference maps. Good for exam review.</span></label>
+ <h4 style="margin:18px 0 6px">Due dates</h4><p class="muted" style="margin:0 0 8px;font-size:14px">Students see these on the home page and in the map coach.</p><div class="dues">${WORLDS.map(w=>`<label><span>${esc(w.name)}</span><input type="date" data-due="${w.id}" value="${esc((config.due||{})[w.id]||'')}"></label>`).join('')}</div><button class="btn sm pri" id="saveDue" style="margin-top:10px">Save due dates</button>
+ </details></div></section>`}
+ <div class="foot">Built by Mason Thingvold for MGMT 400 Organization Theory at the University of North Dakota.</div>`;
+ view.querySelectorAll('input[name=ref]').forEach(r=>r.onchange=()=>saveConfig({...config,ref:r.value}));
+ const so=$('#signout');if(so)so.onclick=e=>{e.preventDefault();LS.set('sess',null);sess=null;location.hash='';gate()};
+ const sd=$('#saveDue');if(sd)sd.onclick=()=>{const due={};view.querySelectorAll('[data-due]').forEach(i=>{if(i.value)due[i.dataset.due]=i.value});saveConfig({...config,due})};
+}
+
+/* ---------- learn: a guide, one branch at a time ---------- */
+function learn(w){
+ const open=refAvail(w),notes=get('notes-'+w.id)||{a:[]},bo=branchOrder(w);
+ const card=c=>`<div class="card" style="--cc:${PALETTE[c[4]]||'var(--line)'}"><div class="k">${GL[c[3]]||'Concept'}</div><h4>${esc(c[1])}</h4>${c[3]==='def'?'':`<p>${esc(c[2])}</p>`}</div>`;
+ const refl=ids=>{if(!open)return config.ref==='after'?`<p class="lock">How these connect is part of building your map. The reading's connections for this branch unlock here once your map reaches ${UNLOCK}% map strength.</p>`:'';
+  const L=w.links.filter(l=>ids.includes(l[0])||ids.includes(l[2])),nm=id=>w.concepts.find(c=>c[0]===id)[1];
+  return L.length?`<div class="ref"><b>How the reading connects them</b><ul>${L.map(l=>`<li>${esc(nm(l[0]))} <i>${esc(l[1])}</i> ${esc(nm(l[2]))}</li>`).join('')}</ul></div>`:''};
+ const secs=[];
+ const core=w.concepts.filter(c=>c[3]==='focus'||c[3]==='def');
+ secs.push({id:'big',name:'The big idea',sw:PALETTE.blue,html:`<p class="q"><b>Focus question:</b> ${esc(w.focus)}</p><p class="q">${esc((w.branches.blue||{}).q||'')}</p><div class="cards">${core.map(card).join('')}</div>${refl(core.map(c=>c[0]))}`});
+ bo.filter(c=>c!=='blue').forEach(col=>{const b=w.branches[col]||{name:'More concepts',q:''};const cs=w.concepts.filter(c=>c[4]===col&&c[3]!=='title'&&c[3]!=='def').sort((a,b)=>(a[3]==='thinker'?0:1)-(b[3]==='thinker'?0:1));
+  secs.push({id:'b-'+col,name:b.name,sw:PALETTE[col],html:`<p class="q"><b>Think about:</b> ${esc(b.q)}</p><div class="cards">${cs.map(card).join('')}</div>${refl(cs.map(c=>c[0]))}`})});
+ secs.push({id:'pm',name:'Strengths and limits',sw:'#15181d',html:`<p class="q">Every metaphor is a way of seeing and a way of not seeing. Morgan always closes a chapter with both.</p><div class="two"><div class="pm p"><h3>What it helps you see</h3><ul>${w.plus.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div><div class="pm m"><h3>What it can hide</h3><ul>${w.minus.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div>`});
+ secs.push({id:'apply',name:'Apply it',sw:'#15181d',html:`<p class="q">Use a job, team, club or group you belong to. Your answers save as you type.</p><div class="refl">${w.reflect.map((q,i)=>`<label for="rf${i}">${esc(q)}</label><textarea id="rf${i}" data-i="${i}">${esc(notes.a[i]||'')}</textarea>`).join('')}</div>`});
+ secs.push({id:'build',name:'Before you build',sw:'#15181d',html:`<p class="q">This is the approach from Professor Schultz's example map. Follow it and your map will be easy to read and easy to grade.</p><ol class="chk2">
+  <li>Put the title at the top: "${esc(w.concepts[0][1])}."</li><li>Connect the title to the core ideas with "is focused on," and define the main one.</li><li>Give each thinker or theory its own branch and its own color.</li><li>Use short linking words like influenced, developed, identified and features, so every connection reads as a sentence.</li><li>Make sure your map answers the "Think about" question for every branch in this guide.</li><li>Run the review when you're done and fix anything it flags before you export.</li></ol>
+  <div class="gnext" style="margin-top:16px"><a class="btn pri" href="#map-${w.id}">Build my map</a><a class="btn" href="#test-${w.id}">Test yourself</a></div>${open?`<h3 style="margin-top:22px;font-size:18px">Reference map</h3><p class="q">Click a concept to focus on its connections. Scroll to zoom, drag to move.</p><div class="atlas" id="afig"><svg id="asvg">${defs('a')}<g id="ag"></g></svg></div>`:''}`});
+ view.innerHTML=`<section class="band lhead"><div class="wrap">${emblem(w.id,false)}<div><div class="ch">${esc(w.topic)}</div><h1>${esc(w.title)}</h1><p>${esc(w.intro)}</p></div></div></section>
+ <section class="band"><div class="wrap guide"><nav class="gnav" id="gnav">${secs.map((s,i)=>`<button data-s="${s.id}"><span class="sw" style="background:${s.sw}"></span>${esc(s.name)}</button>`).join('')}</nav>
+ <div>${secs.map((s,i)=>`<section class="gsec" id="${s.id}"><h2><span class="sw" style="background:${s.sw}"></span>${esc(s.name)}</h2>${s.html}${i<secs.length-1?`<div class="gnext" style="margin-top:16px;justify-content:flex-end"><button class="btn sm" data-go="${secs[i+1].id}">Next: ${esc(secs[i+1].name)}</button></div>`:''}</section>`).join('')}</div></div></section>`;
+ const go=id=>{const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})};
+ view.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(b.dataset.s));view.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+ const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){view.querySelectorAll('#gnav button').forEach(b=>b.classList.toggle('on',b.dataset.s===e.target.id));if(act){const x=W(w.id);if(!x.seen.includes(e.target.id))track(w.id,null,y=>y.seen.push(e.target.id))}}})},{rootMargin:'-90px 0px -60% 0px'});
+ view.querySelectorAll('.gsec').forEach(s=>io.observe(s));
+ view.querySelectorAll('.refl textarea').forEach(t=>t.oninput=()=>{const n=get('notes-'+w.id)||{a:[]};n.a=n.a||[];n.a[+t.dataset.i]=t.value;put('notes-'+w.id,n)});
+ if(open)atlas(w);
+}
+function atlas(w){
+ const m=refMap(w),svg=$('#asvg'),g=$('#ag'),fig=$('#afig');let v={x:0,y:0,k:1},sel=null;
+ const draw=()=>{let o={k:'a'};if(sel){const N=new Set([sel]);m.links.forEach(l=>{if(l.f===sel)N.add(l.t);if(l.t===sel)N.add(l.f)});o={k:'a',sel:{t:'n',id:sel},dimN:N,dim:new Set(m.links.filter(l=>l.f===sel||l.t===sel).map(l=>l.f+'>'+l.t))}}
+  g.innerHTML=drawMap(m,o);g.setAttribute('transform',`translate(${v.x},${v.y}) scale(${v.k})`)};
+ const fit=()=>{const b=bounds(m),W=fig.clientWidth,H=fig.clientHeight;const k=Math.min(1.1,(W-30)/b.w,(H-30)/b.h);v={k,x:W/2-(b.x+b.w/2)*k,y:H/2-(b.y+b.h/2)*k};draw()};
+ pan(svg,()=>v,nv=>{v=nv;g.setAttribute('transform',`translate(${v.x},${v.y}) scale(${v.k})`)},id=>{sel=sel===id?null:id;draw()});
+ fit();const ro=new ResizeObserver(()=>fit());ro.observe(fig);
+}
+function pan(svg,getV,setV,onNode){
+ let p=null;
+ svg.addEventListener('pointerdown',e=>{const n=e.target.closest('[data-n]');if(n){onNode(n.dataset.n);return}p={x:e.clientX,y:e.clientY,v:{...getV()}};svg.setPointerCapture(e.pointerId)});
+ svg.addEventListener('pointermove',e=>{if(!p)return;setV({...p.v,x:p.v.x+e.clientX-p.x,y:p.v.y+e.clientY-p.y})});
+ svg.addEventListener('pointerup',()=>p=null);
+ svg.addEventListener('wheel',e=>{e.preventDefault();const v=getV(),r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=Math.max(.25,Math.min(2.5,v.k*(e.deltaY<0?1.1:.9)));setV({k,x:mx-(mx-v.x)*k/v.k,y:my-(my-v.y)*k/v.k})},{passive:false});
+}
+
+/* ---------- map builder ---------- */
+let ed=null;
+function blankMap(w){const c=w.concepts[0];return{focus:w.focus,nodes:[{id:'n1',l:c[1],g:'title',c:'gray',ref:c[0],x:0,y:0}],links:[]}}
+function save(){put('map-'+ed.w.id,ed.m);trackMap(ed.w,ed.m)}
+function snap(){ed.undo.push(JSON.stringify(ed.m));if(ed.undo.length>80)ed.undo.shift();ed.redo=[]}
+function undo(){if(!ed.undo.length)return;ed.redo.push(JSON.stringify(ed.m));ed.m=JSON.parse(ed.undo.pop());ed.sel=null;$('#focus').value=ed.m.focus||'';render();save();side()}
+function redo(){if(!ed.redo.length)return;ed.undo.push(JSON.stringify(ed.m));ed.m=JSON.parse(ed.redo.pop());ed.sel=null;$('#focus').value=ed.m.focus||'';render();save();side()}
+const nid=()=>'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function center(){const st=$('#stage');return{x:(st.clientWidth/2-ed.v.x)/ed.v.k,y:(st.clientHeight/2-ed.v.y)/ed.v.k}}
+function freeSpot(p,label){const z=nsize(label);const hit=(x,y)=>ed.m.nodes.some(n=>{const q=nsize(n.l);return Math.abs(n.x-x)<(q.w+z.w)/2+16&&Math.abs(n.y-y)<(q.h+z.h)/2+14});
+ if(!hit(p.x,p.y))return p;for(let r=1;r<40;r++)for(let a=0;a<8*r;a++){const t=a/(8*r)*Math.PI*2,x=p.x+Math.cos(t)*r*70,y=p.y+Math.sin(t)*r*48;if(!hit(x,y))return{x,y}}return p}
+function addNode(label,ref,at,editNow,g,col){snap();const p=at||freeSpot(center(),label);
+ const n={id:nid(),l:label,g:g||'user',c:col||undefined,ref:ref||undefined,x:Math.round(p.x),y:Math.round(p.y)};
+ ed.m.nodes.push(n);ed.sel={t:'n',id:n.id};render();save();side();bank();if(editNow)editLabel(n.id);return n}
+function builder(w){
+ let m=get('map-'+w.id);if(!m||!m.nodes)m=blankMap(w);
+ const ui=LS.get('ui')||{};
+ ed={w,m,sel:null,v:{x:0,y:0,k:1},undo:[],redo:[],drag:null,panel:ui.panel||'coach',hints:0,rv:null};
+ view.innerHTML=`<div class="ed${ui.nobank?' nobank':''}${ui.noside?' noside':''}" id="edwrap">
+ <aside class="bank"><div class="bhead"><h3>Concept bank</h3><p>Click or drag a concept onto the map, or double-click the map to write your own. Grouped by branch.</p></div><div class="blist" id="blist"></div></aside>
+ <section class="canvas"><div class="tbar">
+  <button class="ib" id="bBank" title="Show or hide the concept bank" aria-pressed="${!ui.nobank}">Bank</button><span class="sep"></span>
+  <button class="ib" id="bUndo" title="Undo (Ctrl+Z)">Undo</button><button class="ib" id="bRedo" title="Redo (Ctrl+Y)">Redo</button>
+  <button class="ib" id="bAdd" title="Add a concept">Add</button><button class="ib" id="bColor" title="Color the selected concept">Color</button><button class="ib" id="bTidy" title="Arrange the map as a hierarchy">Tidy</button><button class="ib" id="bFit" title="Fit map to screen">Fit</button><button class="ib" id="bMore" title="More options">More</button>
+  <span class="sep"></span><button class="ib" id="bSide" title="Show or hide the review panel" aria-pressed="${!ui.noside}">Panel</button><button class="btn sm pri" id="bPdf">Export PDF</button>
+ </div><label class="fqbar"><span>Focus question</span><input id="focus" placeholder="What question does your map answer?"></label><div class="stage" id="stage"><svg id="esvg">${defs('e')}<g id="eg"></g></svg><div class="tip" id="tip"></div></div></section>
+ <aside class="side"><div class="ptabs" role="tablist"><button data-p="coach">Coach</button><button data-p="props">Sentences</button><button data-p="check">Check</button><button data-p="review">Review</button></div><div class="pbody" id="pbody"></div></aside></div>`;
+ const fq=$('#focus');fq.value=m.focus||'';fq.oninput=()=>{ed.m.focus=fq.value;save()};
+ $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bAdd').onclick=()=>addNode('New concept',null,null,true);
+ $('#bTidy').onclick=()=>{snap();layout(ed.m.nodes,ed.m.links,(ed.m.nodes.find(n=>n.g==='title'||n.g==='core')||{}).id);render();fit();save()};
+ $('#bFit').onclick=fit;$('#bColor').onclick=pickColor;$('#bPdf').onclick=askPdf;$('#bMore').onclick=more;
+ const tog=(cls,btn,key)=>{const wr=$('#edwrap'),on=wr.classList.toggle(cls);btn.setAttribute('aria-pressed',String(!on));const u=LS.get('ui')||{};u[key]=on;LS.set('ui',u);requestAnimationFrame(()=>render())};
+ $('#bBank').onclick=e=>tog('nobank',e.currentTarget,'nobank');$('#bSide').onclick=e=>tog('noside',e.currentTarget,'noside');
+ view.querySelectorAll('.ptabs button').forEach(b=>b.onclick=()=>{ed.panel=b.dataset.p;const u=LS.get('ui')||{};u.panel=ed.panel;LS.set('ui',u);side()});
+ bank();bind();render();fit();side();
+}
+function bank(){const used=new Set(ed.m.nodes.map(n=>n.ref).filter(Boolean)),w=ed.w;
+ const groups=[['gray','Title and definitions',w.concepts.filter(c=>c[3]==='title'||c[3]==='def')]];
+ branchOrder(w).forEach(col=>groups.push([col,(w.branches[col]||{}).name||'Concepts',w.concepts.filter(c=>c[4]===col&&c[3]!=='title'&&c[3]!=='def')]));
+ $('#blist').innerHTML=groups.filter(g=>g[2].length).map(([col,name,cs])=>`<div class="bg" style="--cc:${PALETTE[col]}"><header><i class="sw"></i><span>${esc(name)}</span><em>${cs.filter(c=>used.has(c[0])).length}/${cs.length}</em></header><div class="bgl">${cs.map(c=>`<button class="bi${used.has(c[0])?' used':''}" draggable="true" data-c="${c[0]}" title="${esc(c[2])}"><i class="dot"></i><span>${esc(c[1])}</span></button>`).join('')}</div></div>`).join('');
+ $('#blist').querySelectorAll('.bi').forEach(b=>{const c=w.concepts.find(x=>x[0]===b.dataset.c);
+  b.onclick=()=>{if(used.has(c[0])){const n=ed.m.nodes.find(x=>x.ref===c[0]);ed.sel={t:'n',id:n.id};render();return}addNode(c[1],c[0],null,false,c[3],c[4])};
+  b.ondragstart=e=>{e.dataTransfer.setData('text/plain',c[0]);e.dataTransfer.effectAllowed='copy'}})}
+
+/* ---------- review walkthrough ---------- */
+function reviewItems(){
+ const w=ed.w,m=ed.m,by={};m.nodes.forEach(n=>by[n.id]=n);const mp={};m.nodes.forEach(n=>mp[n.id]=matchConcept(n,w));
+ const C=id=>w.concepts.find(c=>c[0]===id),br=col=>(w.branches[col]||{}).name||'the core ideas';
+ const core=id=>{const c=C(id);return c&&(c[3]==='title'||c[3]==='focus'||c[3]==='def')};
+ return m.links.filter(l=>by[l.f]&&by[l.t]).map(l=>{
+  const A=by[l.f].l,B=by[l.t].l,a=mp[l.f],b=mp[l.t],sent={A,B,p:l.p};
+  const it={id:l.id,sent,kept:!!(m.kept&&m.kept[l.id])};
+  if(!l.p)return{...it,v:'bad',tag:'Missing linking words',why:`Right now this line doesn't say anything. Ask yourself how ${A} relates to ${B}, then write it in a few words so the connection reads as a sentence.`};
+  if(!a||!b)return{...it,v:'own',tag:'Your own concept',why:`${!a?A:B} isn't in the course concept bank, so I can't check this one against the reading. Read the sentence out loud and make sure it's something Morgan would agree with.`};
+  const fwd=w.links.find(r=>r[0]===a&&r[2]===b),rev=w.links.find(r=>r[0]===b&&r[2]===a);
+  const cb=C(b),col=cb[4],q=(w.branches[col]||{}).q;
+  const shape=q?`This connection is part of how your map answers: "${q}"`:'';
+  if(fwd)return{...it,v:'good',tag:'Matches the reading',why:`In the reading, ${C(a)[1]} ${fwd[1]} ${C(b)[1]}. ${cb[3]==='def'?'':cb[2]}`,shape};
+  if(rev)return{...it,v:'check',tag:'Check the direction',flip:1,why:`These two belong together, but your arrow points the wrong way. In the reading, ${C(rev[0])[1]} ${rev[1]} ${C(rev[2])[1]}. Flip it so the sentence reads correctly.`,shape};
+  const ca=C(a)[4],par=w.links.find(r=>r[2]===b&&r[3]!=='x');const parTxt=par?` In the reading, ${cb[1]} is tied most directly to ${C(par[0])[1]}.`:'';
+  if(ca===col||core(a)||core(b))return{...it,v:'check',tag:'Close, but not the main connection',why:`You're in the right area. ${core(a)||core(b)?'This works as a big-picture link.':`Both concepts are part of ${br(col)}.`}${parTxt} Think about whether a more specific link would make your map clearer.`,shape};
+  return{...it,v:'bad',tag:'Mixes two branches',why:`${C(a)[1]} is part of ${br(ca)} and ${cb[1]} is part of ${br(col)}. Linking them says "${A} ${l.p} ${B}," which the reading doesn't support.${parTxt} Look at the branch questions in the guide and try again.`,shape};
+ });
+}
+const VL={good:['v-good','Looks right'],check:['v-check','Worth a second look'],bad:['v-bad','Needs a fix'],own:['v-own','Your call']};
+function reviewPanel(pb){
+ const items=reviewItems();if(!ed.rv)ed.rv={i:-1};const rv=ed.rv;
+ if(!items.length){pb.innerHTML=`<div class="rv"><h3 style="font-size:17px">Review my map</h3><p class="muted" style="margin-top:6px">Once you've linked a few concepts, this walks you through your map one connection at a time. It tells you what each decision says about the metaphor, flags anything that doesn't match the reading, and lets you fix it right on the map.</p></div>`;return}
+ if(rv.i>=items.length)rv.i=items.length;
+ if(rv.i<0){const n={good:0,check:0,bad:0,own:0};items.forEach(x=>n[x.v]++);
+  pb.innerHTML=`<div class="rv"><h3 style="font-size:17px">Review my map</h3><p class="muted" style="margin:6px 0 12px">I'll walk you through all ${items.length} connections one at a time. For each one you'll see whether it matches the reading, why, and how it shapes your map's story. Fix anything that's off, or keep it if you meant it.</p>
+  <div class="chk"><li><span class="ok">${n.good}</span>&nbsp;look right</li><li><span style="color:var(--warn);font-weight:700">${n.check}</span>&nbsp;worth a second look</li><li><span class="no">${n.bad}</span>&nbsp;need a fix</li><li><span class="muted" style="font-weight:700">${n.own}</span>&nbsp;use your own concepts</li></div>
+  <div class="acts" style="margin-top:14px"><button class="btn pri" id="rvGo">Start the review</button>${n.bad+n.check?'<button class="btn" id="rvIss">Only show issues</button>':''}</div></div>`;
+  $('#rvGo').onclick=()=>{rv.only=false;rv.i=0;track(ed.w.id,'Started map review',x=>{x.reviews++;x.issues=n.bad+n.check});side()};const ri=$('#rvIss');if(ri)ri.onclick=()=>{rv.only=true;rv.i=0;track(ed.w.id,'Started map review',x=>{x.reviews++;x.issues=n.bad+n.check});side()};return}
+ const list=rv.only?items.filter(x=>x.v==='bad'||x.v==='check'):items;
+ if(rv.i>=list.length)return reviewSummary(pb,items);
+ const it=list[rv.i];ed.sel={t:'l',id:it.id};focusLink(it.id);render();
+ pb.innerHTML=`<div class="rv"><div class="mrow" style="margin-bottom:6px"><span>Connection ${rv.i+1} of ${list.length}</span><button class="btn sm" id="rvX" style="min-height:30px">Exit review</button></div><div class="prog"><i style="width:${(rv.i)/list.length*100}%"></i></div>
+ <span class="verdict ${VL[it.v][0]}">${VL[it.v][1]}</span>${it.kept&&it.v!=='good'?' <span class="verdict v-own">You kept this</span>':''}
+ <div class="sent"><b>${esc(it.sent.A)}</b> <i>${esc(it.sent.p||'[no linking words]')}</i> <b>${esc(it.sent.B)}</b></div>
+ <h4>${esc(it.tag)}</h4><p>${esc(it.why)}</p>${it.shape?`<h4>How it shapes the metaphor</h4><p>${esc(it.shape)}</p>`:''}
+ <div class="acts">${it.v!=='good'?`<button class="btn sm" id="rvFix">Fix it on the map</button>`:''}${it.flip?'<button class="btn sm" id="rvFlip">Flip direction</button>':''}${it.v==='check'||it.v==='own'?`<button class="btn sm" id="rvKeep">Keep it</button>`:''}</div>
+ <div class="acts" style="justify-content:space-between"><button class="btn sm" id="rvPrev" ${rv.i?'':'disabled'}>Back</button><button class="btn sm pri" id="rvNext">${rv.i+1<list.length?'Next':'See summary'}</button></div></div>`;
+ $('#rvX').onclick=()=>{ed.rv={i:-1};ed.sel=null;render();side()};
+ $('#rvPrev').onclick=()=>{rv.i--;side()};$('#rvNext').onclick=()=>{rv.i++;side()};
+ const fx=$('#rvFix');if(fx)fx.onclick=()=>{toast('Fix the link on the map, then hit Next to keep going');editPhrase(it.id)};
+ const fl=$('#rvFlip');if(fl)fl.onclick=()=>{snap();const l=ed.m.links.find(x=>x.id===it.id);[l.f,l.t]=[l.t,l.f];save();render();side()};
+ const kp=$('#rvKeep');if(kp)kp.onclick=()=>{ed.m.kept=ed.m.kept||{};ed.m.kept[it.id]=1;save();rv.i++;side()};
+}
+function reviewSummary(pb,items){
+ if(!ed.m.reviewed){ed.m.reviewed=1;save()}
+ const w=ed.w,c=check(ed.m,w),n={good:0,check:0,bad:0,own:0};items.forEach(x=>n[x.v]++);
+ const rows=branchOrder(w).map(col=>{const cs=w.concepts.filter(x=>x[4]===col&&x[3]!=='title'&&x[3]!=='def');const got=cs.filter(x=>c.found.has(x[0])).length;return{col,name:(w.branches[col]||{}).name||'Core ideas',got,tot:cs.length}});
+ const weak=rows.filter(r=>r.got/r.tot<.5);
+ pb.innerHTML=`<div class="rv"><h3 style="font-size:17px">What your map says</h3>
+ <p style="margin:8px 0">${n.bad?`You have ${n.bad} connection${n.bad>1?'s':''} that don't match the reading. Fix those before you export.`:n.check?`No hard misses. ${n.check} connection${n.check>1?'s are':' is'} worth a second look, but your map holds together.`:'Every connection matches the reading. Your map tells the story of this metaphor the way Morgan does.'}</p>
+ <h4>Coverage by branch</h4><div class="bars">${rows.map(r=>`<div><span>${esc(r.name)}</span><span style="text-align:right">${r.got}/${r.tot}</span><div class="t"><i style="width:${r.got/r.tot*100}%;background:${PALETTE[r.col]}"></i></div></div>`).join('')}</div>
+ ${weak.length?`<p class="muted" style="font-size:14px;margin-top:8px">Thin spots: ${weak.map(r=>esc(r.name)).join(', ')}. Go back to those sections in the guide and ask yourself the "Think about" question.</p>`:''}
+ <div class="acts"><button class="btn sm" id="rvAgain">Review again</button><button class="btn sm pri" id="rvPdf">Export PDF</button></div></div>`;
+ $('#rvAgain').onclick=()=>{ed.rv={i:-1};side()};$('#rvPdf').onclick=askPdf;
+}
+function focusLink(id){const st=$('#stage');const l=ed.m.links.find(x=>x.id===id);if(!l||!st)return;const a=ed.m.nodes.find(n=>n.id===l.f),b=ed.m.nodes.find(n=>n.id===l.t);if(!a||!b)return;
+ const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,sx=mx*ed.v.k+ed.v.x,sy=my*ed.v.k+ed.v.y;if(sx<60||sy<60||sx>st.clientWidth-60||sy>st.clientHeight-60){ed.v.x=st.clientWidth/2-mx*ed.v.k;ed.v.y=st.clientHeight/2-my*ed.v.k}}
+
+function toWorld(e){const r=$('#esvg').getBoundingClientRect();return{x:(e.clientX-r.left-ed.v.x)/ed.v.k,y:(e.clientY-r.top-ed.v.y)/ed.v.k}}
+function render(){if(!ed)return;$('#eg').innerHTML=drawMap(ed.m,{k:'e',edit:true,sel:ed.sel})+(ed.drag&&ed.drag.t==='link'?`<line x1="${ed.drag.ax}" y1="${ed.drag.ay}" x2="${ed.drag.bx}" y2="${ed.drag.by}" stroke="#15181d" stroke-width="2" stroke-dasharray="6 4"/>`:'');
+ $('#eg').setAttribute('transform',`translate(${ed.v.x},${ed.v.y}) scale(${ed.v.k})`);
+ $('#bUndo').disabled=!ed.undo.length;$('#bRedo').disabled=!ed.redo.length;
+ const t=$('#tip');const n=ed.m.nodes.length,l=ed.m.links.length;
+ t.textContent=n<3?'Drag concepts in from the bank, or double-click the map to write your own.':!l?'Drag from the dot on a concept\'s edge to another concept to link them.':ed.sel?'Double-click to edit. Delete removes it.':'';t.classList.toggle('hide',!t.textContent)}
+function fit(){const st=$('#stage');if(!st)return;const b=bounds(ed.m),W=st.clientWidth,H=st.clientHeight;const k=Math.max(.3,Math.min(1.2,(W-60)/b.w,(H-90)/b.h));ed.v={k,x:W/2-(b.x+b.w/2)*k,y:(H-30)/2-(b.y+b.h/2)*k};render()}
+function bind(){
+ const svg=$('#esvg'),st=$('#stage');
+ let last={t:0,k:''};
+ svg.addEventListener('pointerdown',e=>{if($('.edin'))return;const h=e.target.closest('[data-h]'),n=e.target.closest('[data-n]'),l=e.target.closest('[data-l]');const p=toWorld(e);
+  const key=h?'h':n?'n'+n.dataset.n:l?'l'+l.dataset.l:'bg',now=Date.now();
+  if(!h&&now-last.t<380&&last.k===key){last={t:0,k:''};ed.drag=null;e.preventDefault();
+   if(n)editLabel(n.dataset.n);else if(l)editPhrase(l.dataset.l);else addNode('New concept',null,p,true);return}
+  last={t:now,k:key};
+  if(h){const a=ed.m.nodes.find(x=>x.id===h.dataset.h);ed.drag={t:'link',from:a.id,ax:a.x,ay:a.y,bx:p.x,by:p.y}}
+  else if(n){ed.sel={t:'n',id:n.dataset.n};const a=ed.m.nodes.find(x=>x.id===n.dataset.n);ed.drag={t:'move',id:a.id,ox:p.x-a.x,oy:p.y-a.y,moved:false};side()}
+  else if(l){ed.sel={t:'l',id:l.dataset.l};ed.drag=null;side()}
+  else{ed.sel=null;ed.drag={t:'pan',x:e.clientX,y:e.clientY,v:{...ed.v}};side()}
+  svg.setPointerCapture(e.pointerId);render()});
+ svg.addEventListener('pointermove',e=>{const d=ed.drag;if(!d)return;const p=toWorld(e);
+  if(d.t==='move'){if(!d.moved){snap();d.moved=true}const a=ed.m.nodes.find(x=>x.id===d.id);a.x=Math.round(p.x-d.ox);a.y=Math.round(p.y-d.oy);render()}
+  else if(d.t==='link'){d.bx=p.x;d.by=p.y;render()}
+  else if(d.t==='pan'){ed.v={...d.v,x:d.v.x+e.clientX-d.x,y:d.v.y+e.clientY-d.y};$('#eg').setAttribute('transform',`translate(${ed.v.x},${ed.v.y}) scale(${ed.v.k})`)}});
+ svg.addEventListener('pointerup',e=>{const d=ed.drag;ed.drag=null;if(!d){return}
+  if(d.t==='move'&&d.moved)save();
+  if(d.t==='link'){const p={x:d.bx,y:d.by};const tgt=ed.m.nodes.find(n=>{const z=nsize(n.l);return n.id!==d.from&&Math.abs(p.x-n.x)<=z.w/2&&Math.abs(p.y-n.y)<=z.h/2});
+   if(tgt){snap();const l={id:nid(),f:d.from,t:tgt.id,p:''};ed.m.links.push(l);ed.sel={t:'l',id:l.id};render();save();side();editPhrase(l.id)}else render()}
+  else render()});
+ svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,v=ed.v,k=Math.max(.25,Math.min(2.5,v.k*(e.deltaY<0?1.1:.9)));ed.v={k,x:mx-(mx-v.x)*k/v.k,y:my-(my-v.y)*k/v.k};render()},{passive:false});
+ st.addEventListener('dragover',e=>{e.preventDefault();st.classList.add('drop')});st.addEventListener('dragleave',()=>st.classList.remove('drop'));
+ st.addEventListener('drop',e=>{e.preventDefault();st.classList.remove('drop');const id=e.dataTransfer.getData('text/plain');const c=ed.w.concepts.find(x=>x[0]===id);if(!c)return;
+  const ex=ed.m.nodes.find(n=>n.ref===id);if(ex){ed.sel={t:'n',id:ex.id};render();return}addNode(c[1],c[0],toWorld(e),false,c[3],c[4])});
+}
+document.addEventListener('keydown',e=>{if(!ed||!document.body.contains($('#esvg')))return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;
+ const z=(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z';
+ if(z&&e.shiftKey||(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}if(z){e.preventDefault();undo();return}
+ if(!ed.sel)return;
+ if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del()}
+ if(e.key==='Enter'){e.preventDefault();ed.sel.t==='n'?editLabel(ed.sel.id):editPhrase(ed.sel.id)}});
+function del(){if(!ed.sel)return;snap();if(ed.sel.t==='n'){const id=ed.sel.id;ed.m.nodes=ed.m.nodes.filter(n=>n.id!==id);ed.m.links=ed.m.links.filter(l=>l.f!==id&&l.t!==id)}else ed.m.links=ed.m.links.filter(l=>l.id!==ed.sel.id);ed.sel=null;render();save();side();bank()}
+function overlay(x,y,value,list,done){const st=$('#stage');const old=$('.edin');if(old)old.remove();const i=document.createElement('input');i.className='edin';i.value=value;
+ if(list){i.setAttribute('list','phr');if(!$('#phr')){const dl=document.createElement('datalist');dl.id='phr';document.body.appendChild(dl)}$('#phr').innerHTML=[...new Set([...ed.w.links.map(l=>l[1]),...PHRASES])].map(p=>`<option value="${esc(p)}">`).join('');i.placeholder='linking words, e.g. leads to'}
+ const sx=x*ed.v.k+ed.v.x,sy=y*ed.v.k+ed.v.y;i.style.left=Math.max(6,Math.min(st.clientWidth-226,sx-110))+'px';i.style.top=Math.max(6,Math.min(st.clientHeight-46,sy-19))+'px';
+ st.appendChild(i);i.focus();i.select();let fin=false;const end=ok=>{if(fin)return;fin=true;const v=i.value.trim();i.remove();if(ok)done(v)};
+ i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();end(true)}if(e.key==='Escape')end(false)};i.onblur=()=>end(true)}
+function editLabel(id){const n=ed.m.nodes.find(x=>x.id===id);if(!n)return;overlay(n.x,n.y,n.l,false,v=>{if(v&&v!==n.l){snap();n.l=v;if(n.ref){const c=ed.w.concepts.find(x=>x[0]===n.ref);if(c&&c[1]!==v)n.ref=matchConcept({l:v},ed.w)||undefined}save()}render();side();bank()})}
+function editPhrase(id){const l=ed.m.links.find(x=>x.id===id);if(!l)return;const lab=geom(ed.m).find(p=>p.k==='t'&&p.ids.includes(id));const grp=lab?ed.m.links.filter(x=>lab.ids.includes(x.id)):[l];
+ const a=ed.m.nodes.find(n=>n.id===l.f),b=ed.m.nodes.find(n=>n.id===l.t);const at=lab?{x:lab.x,y:lab.y}:{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+ overlay(at.x,at.y,l.p,true,v=>{if(v!==l.p){snap();grp.forEach(x=>x.p=v);save()}render();side()})}
+function side(){if(!ed)return;view.querySelectorAll('.ptabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===ed.panel));const pb=$('#pbody'),m=ed.m,by={};m.nodes.forEach(n=>by[n.id]=n);
+ if(ed.panel==='review'){reviewPanel(pb);return}
+ if(ed.panel==='coach'){coachPanel(pb);return}
+ if(ed.panel==='props'){
+  pb.innerHTML=`<p class="muted" style="margin:0 0 10px;font-size:14px">Each link should read as a sentence. Click one to select it on the map.</p>`+(m.links.length?m.links.map(l=>`<button class="prop${l.p?'':' warn'}" data-l="${l.id}"><b>${esc(by[l.f]?.l)}</b> <i>${esc(l.p||'[add linking words]')}</i> <b>${esc(by[l.t]?.l)}</b></button>`).join(''):'<p class="muted">No links yet. Drag from the dot on the edge of a concept to another concept.</p>')+
+  (m.links.length?`<button class="btn sm" id="cpy" style="margin-top:8px">Copy sentences</button>`:'');
+  pb.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ed.sel={t:'l',id:b.dataset.l};render();editPhrase(b.dataset.l)});
+  const cp=$('#cpy');if(cp)cp.onclick=()=>{const t=m.links.map(l=>`${by[l.f]?.l} ${l.p||'...'} ${by[l.t]?.l}.`).join('\n');navigator.clipboard.writeText(t).then(()=>toast('Sentences copied'),()=>toast('Copy was blocked here'))};
+ }else{
+  const c=check(m,ed.w),R=34,C=2*Math.PI*R;
+  const nextHint=c.missing.filter(x=>x[3]!=='title'&&x[3]!=='def')[0];
+  pb.innerHTML=`<div class="score"><svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${R}" fill="none" stroke="#e6e9ed" stroke-width="8"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--wc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*c.score/100} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle" fill="#15181d" style="font:700 19px Inter,Arial">${c.score}%</text></svg><div><h3>Map strength</h3><p class="muted" style="margin:2px 0 0;font-size:14px">${c.score>=85?'Strong map. Look for cross-links between branches.':c.score>=60?'Good start. Fill in the missing pieces below.':'Keep building. Use the bank and the hints.'}</p></div></div>
+  <ul class="chk">
+   <li><span class="${c.cpct>=.8?'ok':'no'}">${c.cpct>=.8?'✓':'•'}</span><span>${c.found.size} of ${ed.w.concepts.length} key concepts on your map</span></li>
+   <li><span class="${c.ppct>=.6?'ok':'no'}">${c.ppct>=.6?'✓':'•'}</span><span>${c.hit} of ${c.total} key relationships linked</span></li>
+   <li><span class="${m.focus?'ok':'no'}">${m.focus?'✓':'•'}</span><span>${m.focus?'Focus question set':'Add a focus question'}</span></li>
+   <li><span class="${c.unl?'no':'ok'}">${c.unl?'•':'✓'}</span><span>${c.unl?c.unl+' link'+(c.unl>1?'s':'')+' missing linking words':'Every link has linking words'}</span></li>
+   <li><span class="${c.iso?'no':'ok'}">${c.iso?'•':'✓'}</span><span>${c.iso?c.iso+' concept'+(c.iso>1?'s are':' is')+' not connected':'Every concept is connected'}</span></li>
+  </ul>
+  ${(()=>{const k=skills(m);return `<h4 style="margin:16px 0 4px;font-size:14px">Concept mapping skills</h4><ul class="chk"><li><span class="${k.levels>=3?'ok':'no'}">${k.levels>=3?'✓':'•'}</span><span>${k.levels} level${k.levels===1?'':'s'} from general to specific</span></li><li><span class="${k.pct>=90?'ok':'no'}">${k.pct>=90?'✓':'•'}</span><span>${k.pct}% of links read as clear sentences${k.vague?` (${k.vague} vague)`:''}</span></li><li><span class="${k.cross>=2?'ok':'no'}">${k.cross>=2?'✓':'•'}</span><span>${k.cross} cross-link${k.cross===1?'':'s'} between branches</span></li></ul>`})()}
+  ${nextHint?`<div class="hint" id="hint">${ed.hints===0?'Stuck? Get a hint about a missing concept.':ed.hints===1?'<b>Something is missing:</b> '+esc(nextHint[2]):'<b>Missing concept:</b> '+esc(nextHint[1])+'. Find it in the bank.'}<div style="margin-top:8px"><button class="btn sm" id="bHint">${ed.hints===0?'Show a hint':ed.hints===1?'Name it':'Next hint'}</button></div></div>`:'<div class="hint">You have every key concept. Nice work.</div>'}${config.ref==='after'?`<div class="hint">${c.score>=UNLOCK?'Reference map unlocked. Compare it with yours on the <a href="#learn-'+ed.w.id+'" style="color:var(--wc)">Learn</a> page.':'The reference map unlocks at '+UNLOCK+'% map strength.'}</div>`:''}`;
+  const bh=$('#bHint');if(bh)bh.onclick=()=>{ed.hints=ed.hints>=2?1:ed.hints+1;side()};
+ }}
+function modal(title,body,acts){const d=document.createElement('div');d.className='modal';d.innerHTML=`<div class="box" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>${body}<div class="acts">${acts}</div></div>`;document.body.appendChild(d);d.onclick=e=>{if(e.target===d||e.target.dataset.x!=null)d.remove()};return d}
+function pickColor(){if(!ed.sel||ed.sel.t!=='n'){toast('Select a concept first, then choose a color');return}const n=ed.m.nodes.find(x=>x.id===ed.sel.id);if(!n)return;
+ const d=modal('Concept color',`<p class="muted" style="margin:0 0 12px">Use one color per branch, like the example maps.</p><div style="display:flex;flex-wrap:wrap;gap:10px">${Object.entries(PALETTE).map(([k,v])=>`<button data-c="${k}" aria-label="${k}" style="width:44px;height:44px;border-radius:10px;border:2px solid ${n.c===k?'#fff':'transparent'};background:${v}"></button>`).join('')}<button data-c="" class="btn sm">No color</button></div>`,'<button class="btn sm pri" data-x>Done</button>');
+ d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{snap();n.c=b.dataset.c||undefined;save();render();d.remove()})}
+function more(){const open=refAvail(ed.w);
+ const d=modal('More options',`<p class="muted" style="margin:0">Save a copy of your map, open one you saved, or start over.${open?' You have access to the reference map, so you can also load it. It replaces what is on the canvas, and Undo brings your map back.':''}</p>`,
+ `${open?'<button class="btn sm" id="mRef">Load reference map</button>':''}<button class="btn sm" id="mJson">Save map file</button><label class="btn sm" for="mFile">Open map file</label><input type="file" id="mFile" accept=".json,application/json" class="hide"><button class="btn sm" id="mSub">Submit to professor</button><button class="btn sm" id="mNew">Start over</button><button class="btn sm pri" data-x>Close</button>`);
+ const r=$('#mRef',d);if(r)r.onclick=()=>{snap();ed.m=refMap(ed.w);$('#focus').value=ed.m.focus;ed.sel=null;render();fit();save();side();bank();d.remove();toast('Reference map loaded. Undo to go back.')};
+ $('#mSub',d).onclick=()=>{d.remove();submitMap()};
+ $('#mNew',d).onclick=()=>{snap();ed.m=blankMap(ed.w);$('#focus').value=ed.m.focus;ed.sel=null;render();fit();save();side();bank();d.remove();toast('Started a new map. Undo to go back.')};
+ $('#mJson',d).onclick=()=>{d.remove();download(`${ed.w.name.replace(/\s/g,'-')}-concept-map.json`,new Blob([JSON.stringify(ed.m,null,1)],{type:'application/json'}))};
+ $('#mFile',d).onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);if(!Array.isArray(j.nodes)||!Array.isArray(j.links))throw 0;
+  snap();ed.m={focus:String(j.focus||''),nodes:j.nodes.map(n=>({id:String(n.id),l:String(n.l),g:GROUPS.includes(n.g)?n.g:'user',c:PALETTE[n.c]?n.c:undefined,ref:n.ref?String(n.ref):undefined,x:+n.x||0,y:+n.y||0})),links:j.links.map(l=>({id:String(l.id),f:String(l.f),t:String(l.t),p:String(l.p||'')}))};
+  $('#focus').value=ed.m.focus;render();fit();save();side();bank();d.remove();toast('Map opened')}catch(x){toast('That file is not a map from this studio')}})};
+}
+
+/* ---------- PDF export ---------- */
+let dlNs;
+async function download(name,blob){
+ if(SHEET||!(window.claude&&window.claude.use)){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
+ try{if(dlNs===undefined)dlNs=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){dlNs=null}
+ if(!dlNs){toast('Downloads are not available in this view. Open the studio on its own page and try again.');return}
+ try{await dlNs.save({filename:name,data:blob})}catch(e){try{await dlNs.save({filename:name,data:new Uint8Array(await blob.arrayBuffer())})}catch(e2){toast('The download was cancelled or blocked')}}
+}
+function loadPdfLib(){return window.jspdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(h,a)=>rgb(h).map(c=>Math.round(255-(255-c)*a));
+function askPdf(){const prof=get('profile')||{};const d=modal('Export as PDF','<label for="pname" style="display:block;font-weight:600;margin-bottom:6px">Your name on the PDF</label><input id="pname" style="width:100%;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);padding:0 12px;font-size:16px" value="'+esc(prof.name||'')+'"><p class="muted" style="font-size:14px;margin:10px 0 0">Page 1 is your map. Page 2 lists every link as a sentence.</p>','<button class="btn sm" data-x>Cancel</button><button class="btn sm pri" id="pgo">Download PDF</button>');
+ $('#pgo',d).onclick=()=>{put('profile',{name:$('#pname',d).value.trim()});d.remove();exportPdf()}}
+async function exportPdf(){
+ const btn=$('#bPdf');btn.textContent='Preparing...';
+ try{await loadPdfLib()}catch(e){btn.textContent='Export PDF';toast('Could not load the PDF tool. Check your connection.');return}
+ const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'pt',format:'letter'}),w=ed.w,m=ed.m,PW=792,PH=612,M=36;
+ const dark=rgb(w.color).map(c=>Math.round(c*.55));
+ const name=(get('profile')||{}).name||'';
+ doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(20,22,26);doc.text(`Concept map: ${w.title}`,M,M+6);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90,96,106);
+ const today=new Date();doc.text(`${name?name+'  |  ':''}MGMT 400 Organization Theory  |  ${w.topic}  |  ${today.toLocaleDateString()}`,M,M+22);
+ const fq=doc.splitTextToSize('Focus question: '+(m.focus||''),PW-2*M);doc.setTextColor(20,22,26);doc.text(fq,M,M+40);
+ const top=M+48+fq.length*12,b=bounds(m),bw=PW-2*M,bh=PH-top-M,k=Math.min(1,bw/b.w,bh/b.h);
+ const X=x=>M+(bw-b.w*k)/2+(x-b.x)*k,Y=y=>top+(bh-b.h*k)/2+(y-b.y)*k;
+ const by={};m.nodes.forEach(n=>by[n.id]=n);
+ const fs=12.6*k,lfs=10.8*k;
+ const G=geom(m),labs=[];
+ for(const p of G){if(p.k==='t'){if(p.text)labs.push(p);continue}
+  const pts=p.k==='c'?Array.from({length:17},(_,i)=>bez(p.pts,i/16)):p.pts;
+  doc.setDrawColor(...(p.x?[150,156,166]:[110,116,126]));doc.setLineWidth(p.x?.8:1);if(p.x)doc.setLineDashPattern([3,2.5],0);
+  for(let i=1;i<pts.length;i++)doc.line(X(pts[i-1].x),Y(pts[i-1].y),X(pts[i].x),Y(pts[i].y));doc.setLineDashPattern([],0);
+  if(p.arrow){const e=pts[pts.length-1],f=pts[pts.length-2],ang=Math.atan2(Y(e.y)-Y(f.y),X(e.x)-X(f.x)),s=6*Math.max(.7,k);doc.setFillColor(110,116,126);
+   doc.triangle(X(e.x),Y(e.y),X(e.x)-s*Math.cos(ang-.42),Y(e.y)-s*Math.sin(ang-.42),X(e.x)-s*Math.cos(ang+.42),Y(e.y)-s*Math.sin(ang+.42),'F')}}
+ for(const p of labs){const mx=X(p.x),my=Y(p.y);doc.setFont('helvetica','italic');doc.setFontSize(lfs);const tw=doc.getTextWidth(p.text)+6;doc.setFillColor(255,255,255);doc.rect(mx-tw/2,my-lfs*.75,tw,lfs*1.4,'F');doc.setTextColor(60,64,72);doc.text(p.text,mx,my+lfs*.35,{align:'center'})}
+ for(const n of m.nodes){const z=nsize(n.l),x=X(n.x-z.w/2),y=Y(n.y-z.h/2),ww=z.w*k,hh=z.h*k;
+  const g=n.g||'user';const fill=PALETTE[n.c]?rgb(PALETTE[n.c]):g==='core'?mix(w.color,.9):[255,255,255];
+  const stroke=PALETTE[n.c]?rgb(PALETTE[n.c]).map(c=>Math.round(c*.55)):g==='user'?[110,116,126]:dark;
+  doc.setFillColor(...fill);doc.setDrawColor(...stroke);doc.setLineWidth(g==='title'||g==='core'?1.6:1);
+  if(g==='thinker')doc.setLineDashPattern([3,2],0);doc.roundedRect(x,y,ww,hh,6*k,6*k,'FD');doc.setLineDashPattern([],0);
+  doc.setFont('helvetica',g==='def'?'normal':'bold');doc.setFontSize(fs);doc.setTextColor(20,22,26);
+  z.lines.forEach((t,i)=>doc.text(t,x+ww/2,y+(22+i*17)*k-3*k,{align:'center'}))}
+ if(m.links.length){doc.addPage();doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(20,22,26);doc.text('Propositions',M,M+6);doc.setFont('helvetica','normal');doc.setFontSize(10.5);let yy=M+28;
+  m.links.forEach((l,i)=>{const t=doc.splitTextToSize(`${i+1}. ${by[l.f]?.l} ${l.p||'...'} ${by[l.t]?.l}.`,PW-2*M);if(yy+t.length*13>PH-M){doc.addPage();yy=M+6}doc.text(t,M,yy);yy+=t.length*13+4})}
+ btn.textContent='Export PDF';
+ track(w.id,'Exported PDF',x=>x.exports++);
+ await download(`${w.name.replace(/\s/g,'-')}-Concept-Map${name?'-'+name.replace(/[^\w ]/g,'').replace(/\s+/g,'-'):''}.pdf`,doc.output('blob'));
+}
+
+/* ---------- test yourself: the class Quizlet review questions ---------- */
+const clean=s=>String(s).replace(/^"+|"+$/g,'').trim();
+function qset(w){const seen=new Set();return (QUIZ[w.id]||[]).map(p=>[clean(p[0]),clean(p[1])]).filter(p=>{const k=p.join('|');if(seen.has(k))return false;seen.add(k);return true})}
+function test(w){
+ const ui=LS.get('ui')||{};let mode=ui.tmode||'class';
+ view.innerHTML=`<section class="band lhead"><div class="wrap">${emblem(w.id,false)}<div><div class="ch">${esc(w.topic)}</div><h1>Test yourself: ${esc(w.name)}</h1><p>Start with the flashcards, then take a quiz. Every quiz pulls a new set of questions, and your best score shows on the home page.</p>
+ <div style="margin-top:14px" class="seg" role="tablist"><button data-m="class">Class review questions</button><button data-m="concepts">Map concepts</button></div></div></div></section>
+ <section class="band"><div class="wrap"><div class="prac"><div><div class="fc" id="fc" tabindex="0" role="button" aria-label="Flip card"></div><div class="frow"><button class="btn sm" id="fPrev">Previous</button><span class="muted" id="fCount"></span><button class="btn sm" id="fShuf">Shuffle</button><button class="btn sm pri" id="fNext">Next</button></div><p class="src" id="src"></p></div><div class="quiz" id="quiz"></div></div></div></section>`;
+ const run=()=>{view.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  const pool=mode==='class'?qset(w).map(p=>({f:p[0],b:p[1],k:'Question'})):w.concepts.filter(c=>c[3]!=='title'&&c[3]!=='def').map(c=>({f:c[1],b:c[2],k:GL[c[3]]}));
+  $('#src').textContent=mode==='class'?`${pool.length} review questions from Professor Schultz's MGMT 400 Quizlet set for this metaphor.`:`${pool.length} concepts from the map for this metaphor.`;
+  cards(pool);quiz(w,pool,mode)};
+ view.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;const u=LS.get('ui')||{};u.tmode=mode;LS.set('ui',u);run()});
+ run();
+}
+function cards(pool){let deck=pool.slice(),i=0,back=false;const fc=$('#fc');
+ const show=()=>{const c=deck[i];fc.innerHTML=back?`<span class="k">Answer</span><div class="d">${esc(c.b)}</div>`:`<span class="k">${esc(c.k)}. Click to flip</span><div class="t">${esc(c.f)}</div>`;$('#fCount').textContent=`${i+1} of ${deck.length}`};
+ fc.onclick=()=>{back=!back;show()};fc.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();back=!back;show()}if(e.key==='ArrowRight')$('#fNext').click();if(e.key==='ArrowLeft')$('#fPrev').click()};
+ $('#fNext').onclick=()=>{i=(i+1)%deck.length;back=false;show()};$('#fPrev').onclick=()=>{i=(i-1+deck.length)%deck.length;back=false;show()};
+ $('#fShuf').onclick=()=>{deck=shuffle(deck);i=0;back=false;show()};show()}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function distract(c,pool){const others=pool.filter(x=>x.b!==c.b&&x.f!==c.f);const near=others.slice().sort((x,y)=>Math.abs(x.b.length-c.b.length)-Math.abs(y.b.length-c.b.length)).slice(0,8);return shuffle(near).slice(0,3)}
+function quiz(w,pool,mode){
+ const N=Math.min(10,pool.length);const qs=shuffle(pool).slice(0,N).map(c=>({c,opts:shuffle([c,...distract(c,pool)])}));let qi=0,score=0,answered=false;const q=$('#quiz');
+ const show=()=>{if(qi>=qs.length){const pr=get('prog-'+w.id)||{};const best=Math.max(pr.best||0,score);put('prog-'+w.id,{best,of:qs.length});track(w.id,`Quiz (${mode==='class'?'class questions':'concepts'}): ${score}/${qs.length}`,x=>{x.quizzes++;if(mode==='class'||!x.of){x.best=Math.max(x.of===qs.length?x.best:0,score);x.of=qs.length}});
+   q.innerHTML=`<h3 style="font-size:21px">You got ${score} of ${qs.length}</h3><p class="muted">${score===qs.length?'Perfect. You know this one.':score>=qs.length*.7?'Solid. Flip through the ones you missed before the quiz.':'Spend some time with the flashcards, then try again.'} Best score: ${best} of ${qs.length}.</p><button class="btn pri" id="qAgain">Take another quiz</button>`;$('#qAgain').onclick=()=>quiz(w,pool,mode);return}
+  const it=qs[qi];answered=false;
+  q.innerHTML=`<div class="mrow"><span>Question ${qi+1} of ${qs.length}</span><span>Score ${score}</span></div><p class="q">${esc(it.c.f)}</p><div class="opts">${it.opts.map((o,j)=>`<button data-j="${j}">${esc(o.b)}</button>`).join('')}</div><div id="qn" style="margin-top:12px"></div>`;
+  q.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(answered)return;answered=true;const o=it.opts[+b.dataset.j];
+   q.querySelectorAll('.opts button').forEach((x,j)=>{if(it.opts[j]===it.c)x.classList.add('right')});if(o!==it.c)b.classList.add('wrong');else score++;
+   $('#qn').innerHTML=`<button class="btn pri">${qi+1<qs.length?'Next question':'See results'}</button>`;$('#qn button').onclick=()=>{qi++;show()};$('#qn button').focus()})};
+ show();
+}
+
+/* ---------- concept-mapping skills (the CmapTools / Novak method) ---------- */
+const VAGUE=new Set(['is','are','was','and','to','with','has','have','of','about','relates to','related to','connects to','linked to','goes to','leads','->','-','=','in','on','for']);
+function skills(m){
+ const by={};m.nodes.forEach(n=>by[n.id]=n);const L=m.links.filter(l=>by[l.f]&&by[l.t]);
+ const adj={};m.nodes.forEach(n=>adj[n.id]=[]);L.forEach(l=>{adj[l.f].push(l.t);adj[l.t].push(l.f)});
+ const root=m.nodes.find(n=>n.g==='title')||m.nodes.slice().sort((a,b)=>a.y-b.y)[0];
+ const lv={};if(root){lv[root.id]=0;const q=[root.id];while(q.length){const c=q.shift();for(const x of adj[c])if(!(x in lv)){lv[x]=lv[c]+1;q.push(x)}}}
+ const reached=Object.keys(lv).length,levels=reached?Math.max(...Object.values(lv))+1:0;
+ const vague=L.filter(l=>l.p&&VAGUE.has(l.p.trim().toLowerCase())).length,unl=L.filter(l=>!l.p).length,good=L.length-vague-unl;
+ const cross=Math.max(0,L.length-(reached-1));
+ const top=root&&m.nodes.every(n=>n===root||n.y>=root.y-10);
+ return{root,levels,vague,unl,good,cross,top,links:L.length,nodes:m.nodes.length,pct:L.length?Math.round(good/L.length*100):0};
+}
+function coachSteps(){
+ const m=ed.m,s=skills(m),w=ed.w,items=reviewItems(),bad=items.filter(x=>x.v==='bad').length,sub=act&&act.submitted&&act.submitted[w.id];
+ return [
+ {t:'Start with a focus question',d:`A concept map answers one question. Everything you add should help answer it. The default question is a good start, but put it in your own words if you want.`,ok:(m.focus||'').trim().length>=10,st:(m.focus||'').trim().length>=10?'Focus question set':'Write it in the bar above the canvas'},
+ {t:'Gather your concepts',d:`Before you connect anything, pull out the key ideas. CmapTools calls this the parking lot. Drag concepts in from the bank, or double-click the canvas to write your own. Aim for at least 12.`,ok:s.nodes>=12,st:`${s.nodes} of 12 concepts`},
+ {t:'Rank from general to specific',d:`Put the broadest idea at the top (the title), then the core ideas, then thinkers and theories, then the details. When your links are in, Tidy will lay the map out for you.`,ok:!!(s.root&&s.top&&s.levels>=3),st:s.root&&s.top?`${s.levels} levels deep${s.levels<3?', aim for 3 or more':''}`:'Put the title at the very top'},
+ {t:'Link with propositions',d:`Every line needs linking words so the two concepts read as a sentence, like "Taylor developed scientific management." Skip vague words like "is," "and" or "relates to." They don't tell the reader anything.`,ok:s.links>=Math.max(1,s.nodes-1)*.8&&!s.unl&&s.vague<=1,st:`${s.good} strong sentences${s.unl?`, ${s.unl} with no words`:''}${s.vague?`, ${s.vague} vague`:''}`},
+ {t:'Add cross-links',d:`Cross-links connect ideas in different branches. They show how the pieces of the metaphor work together, and they're usually what separates a strong map from a list.`,ok:s.cross>=2,st:`${s.cross} cross-link${s.cross===1?'':'s'}, aim for 2 or more`},
+ {t:'Review and revise',d:`Run the review in the Review tab. It goes through every connection with you. Fix anything marked "Needs a fix" and think about the ones worth a second look.`,ok:!!m.reviewed&&!bad,st:!m.reviewed?'Not reviewed yet':bad?`${bad} still need a fix`:'Reviewed, nothing left to fix'},
+ {t:'Export and submit',d:`Export the PDF for Blackboard, since the syllabus asks for a PDF. Then submit it here so your professor can see the version you turned in.`,ok:!!sub,st:sub?'Submitted '+new Date(sub.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Not submitted yet'}];
+}
+function coachPanel(pb){
+ const S=coachSteps(),done=S.filter(x=>x.ok).length,cur=S.findIndex(x=>!x.ok),fb=feedback[ed.w.id],due=dueFor(ed.w.id);
+ pb.innerHTML=`${fb&&fb.text?`<div class="hint" style="margin:0 0 12px;border-left:3px solid var(--ink)"><b>Feedback from your professor</b><p style="margin:4px 0 0;white-space:pre-wrap">${esc(fb.text)}</p></div>`:''}
+ <div class="rv"><div class="mrow"><span>Map coach</span><span>${done} of ${S.length} steps${due?' · due '+due:''}</span></div><div class="prog" style="margin-top:6px"><i style="width:${done/S.length*100}%"></i></div></div>
+ <ol class="coach">${S.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' cur':''}"><button data-i="${i}"><span class="ci">${x.ok?'✓':i+1}</span><span><b>${esc(x.t)}</b><em>${esc(x.st)}</em></span></button>${i===cur||ed.cOpen===i?`<p>${esc(x.d)}</p>${i===5?'<button class="btn sm" id="cRev">Open the review</button>':''}${i===6?`<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="cPdf">Export PDF</button><button class="btn sm pri" id="cSub">${act&&act.submitted&&act.submitted[ed.w.id]?'Resubmit':'Submit to professor'}</button></div>`:''}`:''}</li>`).join('')}</ol>`;
+ pb.querySelectorAll('.coach li>button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;ed.cOpen=ed.cOpen===i?null:i;side()});
+ const r=$('#cRev');if(r)r.onclick=()=>{ed.panel='review';side()};const p=$('#cPdf');if(p)p.onclick=askPdf;const s=$('#cSub');if(s)s.onclick=submitMap;
+}
+function submitMap(){if(!act){toast('Sign in to submit your map');return}
+ const w=ed.w,c=check(ed.m,w),k=skills(ed.m);
+ const d=modal('Submit to your professor',`<p class="muted" style="margin:0">This saves a copy of your map as it is right now, with a timestamp. You can resubmit later and your professor will see the newest version.</p><ul class="chk" style="margin-top:12px"><li><span class="${c.score>=70?'ok':'no'}">${c.score}%</span>&nbsp;map strength</li><li><span class="${k.cross>=2?'ok':'no'}">${k.cross}</span>&nbsp;cross-links</li><li><span class="${!k.unl?'ok':'no'}">${k.unl}</span>&nbsp;links without words</li></ul>`,'<button class="btn sm" data-x>Not yet</button><button class="btn sm pri" id="sGo">Submit</button>');
+ $('#sGo',d).onclick=async()=>{if(SHEET){const by={};ed.m.nodes.forEach(n=>by[n.id]=n);const sent=ed.m.links.map(l=>`${by[l.f]?.l} ${l.p||'...'} ${by[l.t]?.l}.`).join('\n');$('#sGo',d).textContent='Submitting...';const r=await api('submit',{metaphor:w.name,name:myName,w:w.id,score:c.score,levels:k.levels,cross:k.cross,pct:k.pct,focus:ed.m.focus||'',sentences:sent,map:{focus:ed.m.focus||'',nodes:ed.m.nodes,links:ed.m.links}});if(!r.ok){toast(r.error||'Could not submit. Try again.');$('#sGo',d).textContent='Submit';return}}
+ act.submitted=act.submitted||{};act.submitted[w.id]={t:Date.now(),score:c.score,map:{focus:ed.m.focus||'',nodes:ed.m.nodes,links:ed.m.links}};if(!SHEET)track(w.id,'Submitted map ('+c.score+'%)');pushAct(true);d.remove();toast('Submitted. Remember to upload the PDF to Blackboard too.');side()};
+}
+
+/* ---------- due dates and feedback ---------- */
+let feedback={};
+async function loadFeedback(){if(SHEET)return;try{feedback=val(await db.doc('feedback/'+uid).get())||{}}catch(e){feedback={}}}
+function dueFor(id){const s=config.due&&config.due[id];if(!s)return '';const [y,mo,d]=s.split('-').map(Number);if(!y)return '';return new Date(y,mo-1,d).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}
+
+/* ---------- exam review: every metaphor's class questions, mixed ---------- */
+function exam(){
+ wpick.classList.add('hide');tabs.classList.add('hide');document.documentElement.style.setProperty('--wc','#7f97ad');
+ const pick=new Set(WORLDS.map(w=>w.id));let N=20;
+ const start=()=>{const pool=WORLDS.filter(w=>pick.has(w.id)).flatMap(w=>qset(w).map(p=>({f:p[0],b:p[1],w:w.id})));if(!pool.length){toast('Pick at least one metaphor');return}
+  const qs=shuffle(pool).slice(0,Math.min(N,pool.length)).map(c=>({c,opts:shuffle([c,...distract(c,pool.filter(x=>x.w===c.w))])}));let qi=0,answered=false;const res={};
+  const q=$('#exq');const show=()=>{if(qi>=qs.length){const tot=qs.filter(x=>x.ok).length;const rows=WORLDS.filter(w=>res[w.id]).map(w=>({w,...res[w.id]})).sort((a,b)=>a.r/a.n-b.r/b.n);
+    track(null,`Exam review: ${tot}/${qs.length}`);
+    q.innerHTML=`<h3 style="font-size:22px">You got ${tot} of ${qs.length}</h3><p class="muted">Here's how you did on each metaphor, weakest first. Start with the top one.</p><div class="bars">${rows.map(r=>`<div><span><b>${esc(r.w.name)}</b></span><span style="text-align:right">${r.r}/${r.n}</span><div class="t"><i style="width:${r.r/r.n*100}%;background:${r.w.color}"></i></div></div>`).join('')}</div>
+    <div class="gnext" style="margin-top:14px"><button class="btn pri" id="exAgain">Take another review</button>${rows[0]&&rows[0].r<rows[0].n?`<a class="btn" href="#test-${rows[0].w.id}">Study ${esc(rows[0].w.name)}</a>`:''}</div>`;$('#exAgain').onclick=start;return}
+   const it=qs[qi];answered=false;q.innerHTML=`<div class="mrow"><span>Question ${qi+1} of ${qs.length}</span><span><span class="sw" style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${WD[it.c.w].color}"></span> ${esc(WD[it.c.w].name)}</span></div><p class="q">${esc(it.c.f)}</p><div class="opts">${it.opts.map((o,j)=>`<button data-j="${j}">${esc(o.b)}</button>`).join('')}</div><div id="qn" style="margin-top:12px"></div>`;
+   q.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(answered)return;answered=true;const o=it.opts[+b.dataset.j];it.ok=o===it.c;const r=res[it.c.w]=res[it.c.w]||{r:0,n:0};r.n++;if(it.ok)r.r++;
+    q.querySelectorAll('.opts button').forEach((x,j)=>{if(it.opts[j]===it.c)x.classList.add('right')});if(!it.ok)b.classList.add('wrong');
+    $('#qn').innerHTML=`<button class="btn pri">${qi+1<qs.length?'Next question':'See results'}</button>`;$('#qn button').onclick=()=>{qi++;show()};$('#qn button').focus()})};show()};
+ view.innerHTML=`<section class="band hero"><div class="wrap"><h1 style="font-size:clamp(28px,3.4vw,38px)">Exam review</h1><p>A mixed set of review questions from every metaphor, pulled from our class Quizlet. At the end you'll see which metaphors to spend more time on before the test.</p>
+ <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">${WORLDS.map(w=>`<label class="chip"><input type="checkbox" data-w="${w.id}" checked><span class="sw" style="background:${w.color}"></span>${esc(w.name)}</label>`).join('')}</div>
+ <div class="seg" style="margin-top:12px">${[10,20,40].map(n=>`<button data-n="${n}" class="${n===N?'on':''}">${n} questions</button>`).join('')}</div></div></section>
+ <section class="band"><div class="wrap" style="max-width:820px"><div class="quiz" id="exq"></div></div></section>`;
+ view.querySelectorAll('[data-w]').forEach(c=>c.onchange=()=>{c.checked?pick.add(c.dataset.w):pick.delete(c.dataset.w);start()});
+ view.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{N=+b.dataset.n;view.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x===b));start()});
+ start();
+}
+
+/* ---------- router ---------- */
+let lastMode=null;
+function route(){
+ let h=location.hash.slice(1)||'home';if(h==='instructor'){ed=null;curWorld=null;dashboard();return}
+ if(h==='exam'){ed=null;curWorld=null;exam();window.scrollTo(0,0);return}h=h.replace(/^practice-/,'test-');const mm=h.match(/^(learn|map|test)-([a-z]+)$/);
+ if(ed&&!(mm&&mm[1]==='map'&&mm[2]===ed.w.id))ed=null;
+ if(!mm||!WD[mm[2]]){wpick.classList.add('hide');tabs.classList.add('hide');ed=null;curWorld=null;hub();return}
+ const trk=mode=>{if(curWorld!==mm[2]||lastMode!==mode){track(mm[2],{learn:'Opened guide',map:'Opened map builder',test:'Opened test'}[mode],x=>x[mode]++)}curWorld=mm[2];lastMode=mode};trk(mm[1]);
+ const w=WD[mm[2]],mode=mm[1];document.documentElement.style.setProperty('--wc',w.color);
+ wpick.classList.remove('hide');tabs.classList.remove('hide');wsel.value=w.id;
+ tabs.innerHTML=[['learn','Learn'],['map','Build map'],['test','Test yourself']].map(t=>`<a href="#${t[0]}-${w.id}" class="${t[0]===mode?'on':''}">${t[1]}</a>`).join('');
+ if(mode==='map'){if(ed&&ed.w.id===w.id&&$('#esvg')){ed.m=get('map-'+w.id)||ed.m;render();side();bank();return}builder(w)}
+ else{ed=null;mode==='learn'?learn(w):test(w);window.scrollTo(0,0)}
+}
+window.addEventListener('resize',()=>{if(ed&&$('#stage'))render()});
+view.innerHTML='<section class="band"><div class="wrap"><p class="muted">Signing you in...</p></div></section>';
+initCloud().then(ok=>{if(SHEET&&!ok){gate();return}window.addEventListener('hashchange',route);route()});
+}
+
+</script>
+</body>
+</html>
