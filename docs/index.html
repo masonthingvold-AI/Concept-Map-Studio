@@ -80,6 +80,7 @@ button{cursor:pointer}
 .wt{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:12px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--c)}
 .wt .em{width:52px;height:52px}
 .wt .hd{display:flex;gap:12px;align-items:center}
+a.hd{color:inherit;text-decoration:none}
 .wt h3{font-size:19px}
 .wt .ch{font-size:13px;color:var(--ink2)}
 .wt .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
@@ -812,7 +813,7 @@ function gate(){
    const body=mode==='up'?{name:$('#aName').value,email:$('#aEmail').value,code:$('#aCode').value,pin:$('#aPin').value}:{email:$('#aEmail').value,pin:$('#aPin').value};
    const r=await api(mode==='up'?'register':'login',body);if(!r.ok){draw(r.error||'Something went wrong. Try again.');return}
    sess={email:r.email,token:r.token,name:r.name};LS.set('sess',sess);LS.set('wasHere',1);view.innerHTML='<section class="band"><div class="wrap"><p class="muted">Loading your work...</p></div></section>';
-   if(await initCloud()){window.addEventListener('hashchange',route);route()}else draw('Could not load your work. Try again.')}};
+   if(await initCloud()){startRouting();route()}else draw('Could not load your work. Try again.')}};
   draw();return}
  view.innerHTML=`<section class="band"><div class="wrap" style="max-width:620px;margin-top:6vh"><div class="gsec"><h2>Sign in to use Concept Map Studio</h2>
  <p class="q" style="margin-top:10px">This studio is for students in MGMT 400 Organization Theory. Your professor uses it to see who is working on the maps, the guides and the review questions.</p>
@@ -1017,7 +1018,7 @@ function check(m,w){
 /* ---------- top bar ---------- */
 const wsel=$('#wsel'),tabs=$('#tabs'),wpick=$('#wpick');
 wsel.innerHTML=WORLDS.map(w=>`<option value="${w.id}">${esc(w.title)}</option>`).join('');
-wsel.onchange=()=>{const m=(location.hash.slice(1).match(/^(learn|map|test)-/)||[])[1]||'learn';location.hash=m+'-'+wsel.value};
+wsel.onchange=()=>{const m=(here().match(/^(learn|map|test)-/)||[])[1]||'learn';go(m+'-'+wsel.value)};
 const branchOrder=w=>{const o=[];w.concepts.forEach(c=>{if(c[3]!=='title'&&c[3]!=='def'&&c[4]&&!o.includes(c[4]))o.push(c[4])});return o};
 const conceptColor=(w,id)=>{const c=w.concepts.find(x=>x[0]===id);return c?c[4]:null};
 
@@ -1029,7 +1030,7 @@ function hub(){
  ${SHEET&&sess?(isInstructor?`<p style="font-size:15px;margin-top:14px">Signed in as <b>${esc(myName||sess.email)}</b> with instructor access. <a href="#instructor" style="color:var(--ink);font-weight:600">Open the class activity dashboard</a> · <a href="#home" id="signout" style="color:var(--ink);font-weight:600">Sign out</a></p>`:`<p style="font-size:15px;margin-top:14px">Signed in as <b>${esc(myName||sess.email)}</b>. Your professor can see your progress, quiz scores and the maps you submit. <a href="#home" id="signout" style="color:var(--ink);font-weight:600">Sign out</a></p>`):''}${!SHEET&&(myName||isInstructor)?`<p style="font-size:15px;margin-top:14px">Signed in${myName?' as <b>'+esc(myName)+'</b>':''}${isInstructor?' with instructor access. <a href="#instructor" style="color:var(--ink);font-weight:600">Open the class activity dashboard</a>':'. Your professor can see your progress, quiz scores and maps in this studio.'}</p>`:''}${canWrite||SHEET?'':'<p style="font-size:15px;color:var(--bad)">You can view the studio, but your work isn\'t being saved for your professor. Ask to be added as a contributor.</p>'}
  <div class="flow"><div><b>1. Learn</b><span>Read the guide one branch at a time.</span></div><div><b>2. Build</b><span>Add concepts and link them in your own words.</span></div><div><b>3. Review</b><span>Walk through each connection and fix what's off.</span></div><div><b>4. Test</b><span>Run the class review questions before the quiz.</span></div></div></div></section>
  <section class="band"><div class="wrap"><div class="worlds">${WORLDS.map(w=>{const m=get('map-'+w.id),pr=get('prog-'+w.id);const c=m&&m.nodes&&m.nodes.length>1?check(m,w):null;
-  return `<article class="wt" style="--c:${w.color}"><div class="hd">${emblem(w.id,false)}<div><h3>${esc(w.name)}</h3></div></div>
+  return `<article class="wt" style="--c:${w.color}"><a class="hd" href="#learn-${w.id}" aria-label="Open ${esc(w.name)}">${emblem(w.id,false)}<div><h3>${esc(w.name)}</h3></div></a>
   <p class="muted" style="font-size:13.5px;margin:0">${esc(w.topic)}</p>${dueFor(w.id)||(act&&act.submitted&&act.submitted[w.id])||(feedback[w.id]&&feedback[w.id].text)?`<div class="tags">${dueFor(w.id)?`<span>Due ${dueFor(w.id)}</span>`:''}${act&&act.submitted&&act.submitted[w.id]?'<span class="g">Submitted</span>':''}${feedback[w.id]&&feedback[w.id].text?`<a href="#map-${w.id}" class="f">New feedback</a>`:''}</div>`:''}<div class="mrow"><span>Map strength</span><span>${c?c.score+'%':'Not started'}</span></div><div class="meter"><i style="width:${c?c.score:0}%"></i></div>
   <div class="mrow"><span>Best quiz score</span><span>${pr&&pr.best!=null?pr.best+' of '+pr.of:'Not taken'}</span></div>
   <div class="acts"><a class="btn sm" href="#learn-${w.id}">Learn</a><a class="btn sm pri" href="#map-${w.id}">Build map</a><a class="btn sm" href="#test-${w.id}">Test</a></div></article>`}).join('')}</div>
@@ -1043,7 +1044,7 @@ function hub(){
  </details></div></section>`}
  <div class="foot">Built by Mason Thingvold for MGMT 400 Organization Theory at the University of North Dakota.</div>`;
  view.querySelectorAll('input[name=ref]').forEach(r=>r.onchange=()=>saveConfig({...config,ref:r.value}));
- const so=$('#signout');if(so)so.onclick=async e=>{e.preventDefault();so.textContent='Saving...';if(act)actDirty=true;await flushAll();if((LS.get('pendingSub')||[]).length){so.textContent='Sign out';toast("Your submission hasn't reached the class workbook yet. Stay signed in and try again in a few minutes.");return}clearLocal();LS.set('owner',null);LS.set('sess',null);sess=null;isInstructor=false;location.hash='';gate()};
+ const so=$('#signout');if(so)so.onclick=async e=>{e.preventDefault();so.textContent='Saving...';if(act)actDirty=true;await flushAll();if((LS.get('pendingSub')||[]).length){so.textContent='Sign out';toast("Your submission hasn't reached the class workbook yet. Stay signed in and try again in a few minutes.");return}clearLocal();LS.set('owner',null);LS.set('sess',null);sess=null;isInstructor=false;curHash='';try{location.hash=''}catch(e){}gate()};
  const sd=$('#saveDue');if(sd)sd.onclick=()=>{const due={};view.querySelectorAll('[data-due]').forEach(i=>{if(i.value)due[i.dataset.due]=i.value});saveConfig({...config,due})};
 }
 
@@ -1479,8 +1480,15 @@ function exam(){
 
 /* ---------- router ---------- */
 let lastMode=null;
+/* Pages change by script, not by following links: some app viewers block link taps inside an embedded page. */
+let curHash=location.hash,routing=false;
+const here=()=>curHash.replace(/^#/,'');
+function go(h){h=h&&h!=='#'?(h[0]==='#'?h:'#'+h):'';const same=h===curHash;curHash=h;try{if(location.hash!==h)location.hash=h}catch(e){}if(!same){route();window.scrollTo(0,0)}}
+function onHash(){if(location.hash!==curHash){curHash=location.hash;route()}}
+function startRouting(){if(routing)return;routing=true;window.addEventListener('hashchange',onHash)}
+document.addEventListener('click',e=>{if(!routing||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();go(a.getAttribute('href'))});
 function route(){if(SHEET&&!sess){gate();return}
- let h=location.hash.slice(1)||'home';if(h==='instructor'){ed=null;curWorld=null;dashboard();return}
+ let h=here()||'home';if(h==='instructor'){ed=null;curWorld=null;dashboard();return}
  if(h==='exam'){ed=null;curWorld=null;exam();window.scrollTo(0,0);return}h=h.replace(/^practice-/,'test-');const mm=h.match(/^(learn|map|test)-([a-z]+)$/);
  if(ed&&!(mm&&mm[1]==='map'&&mm[2]===ed.w.id))ed=null;
  if(!mm||!WD[mm[2]]){wpick.classList.add('hide');tabs.classList.add('hide');ed=null;curWorld=null;hub();return}
@@ -1493,7 +1501,7 @@ function route(){if(SHEET&&!sess){gate();return}
 }
 window.addEventListener('resize',()=>{if(ed&&$('#stage'))render()});
 view.innerHTML='<section class="band"><div class="wrap"><p class="muted">Signing you in...</p></div></section>';
-initCloud().then(ok=>{if(SHEET&&!ok){gate();return}window.addEventListener('hashchange',route);route()});
+initCloud().then(ok=>{if(SHEET&&!ok){gate();return}startRouting();route()});
 }
 
 </script>
